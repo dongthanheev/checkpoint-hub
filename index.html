@@ -2,7 +2,16 @@
 <html lang="vi">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Checkpoint Hub" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png" />
   <title>Checkpoint Hub — Quản lý Task 3 Tầng</title>
   <style>
     :root {
@@ -28,7 +37,7 @@
     header {
       position: sticky; top: 0; z-index: 20;
       background: #0f172a; color: #fff;
-      padding: 12px 16px;
+      padding: max(12px, env(safe-area-inset-top)) 16px 12px;
       display: flex; align-items: center; justify-content: space-between; gap: 10px;
       flex-wrap: wrap;
     }
@@ -589,6 +598,11 @@
     function escAttr(s) { return esc(s); }
 
     render();
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
   </script>
 </body>
 </html>
