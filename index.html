@@ -158,10 +158,12 @@
       padding: 2px 7px; border-radius: 999px; margin-right: 4px;
       background: #e2e8f0; color: #334155;
     }
+    .badge.not_started { background: #f1f5f9; color: #475569; }
     .badge.doing { background: #dbeafe; color: #1d4ed8; }
     .badge.paused { background: #fef3c7; color: #92400e; }
     .badge.blocked { background: #fee2e2; color: #991b1b; }
     .badge.done { background: #dcfce7; color: #166534; }
+    .badge.weight { background: #eef2ff; color: #3730a3; }
     .cp-box {
       background: #f8fafc; border: 1px solid var(--line);
       border-left: 4px solid var(--primary);
@@ -261,6 +263,7 @@
       <h3>Đóng băng ngữ cảnh (Checkpoint)</h3>
       <label>Trạng thái task</label>
       <select id="cpStatus">
+        <option value="not_started">Chưa bắt đầu (not_started)</option>
         <option value="doing">Đang làm (doing)</option>
         <option value="paused">Tạm dừng (paused)</option>
         <option value="blocked">Đang chờ / Bị chặn (blocked)</option>
@@ -324,6 +327,7 @@
               id: 't1',
               title: 'Nhánh 1: Xử lý phần cốt lõi',
               status: 'doing',
+              weight: 10,
               updatedAt: new Date().toISOString(),
               checkpoint: {
                 stepLabel: 'Step 2/3 - Đang kiểm tra kết quả',
@@ -372,6 +376,55 @@
       const p = getProj();
       return p ? (p.tasks.find(t => t.id === selTaskId) || null) : null;
     }
+    function getTaskWeight(t) {
+      const w = Number(t?.weight);
+      return Number.isFinite(w) && w > 0 ? w : 10;
+    }
+    function getTaskProgress(t) {
+      const steps = Array.isArray(t?.steps) ? t.steps : [];
+      if (steps.length > 0) {
+        const done = steps.filter(s => s.done).length;
+        return done / steps.length;
+      }
+      return t?.status === 'done' ? 1 : 0;
+    }
+    function getProjectProgress(p) {
+      const tasks = Array.isArray(p?.tasks) ? p.tasks : [];
+      if (!tasks.length) return { pct: 0, doneTasks: 0, totalTasks: 0, totalWeight: 0, allDone: false };
+      let totalWeight = 0;
+      let weightedDone = 0;
+      let doneTasks = 0;
+      tasks.forEach(t => {
+        const w = getTaskWeight(t);
+        const prog = getTaskProgress(t);
+        totalWeight += w;
+        weightedDone += w * prog;
+        if (t.status === 'done' || (t.steps?.length > 0 && prog >= 1)) doneTasks += 1;
+      });
+      const pct = totalWeight > 0 ? Math.round((weightedDone / totalWeight) * 100) : 0;
+      const allDone = doneTasks === tasks.length;
+      return { pct, doneTasks, totalTasks: tasks.length, totalWeight, allDone };
+    }
+    function syncAutoTaskStatus(task, force = false) {
+      if (!task) return;
+      if (!force && (task.status === 'paused' || task.status === 'blocked')) return;
+      const steps = Array.isArray(task.steps) ? task.steps : [];
+      const total = steps.length;
+      const done = steps.filter(s => s.done).length;
+      if (total === 0 || done === 0) task.status = 'not_started';
+      else if (done === total) task.status = 'done';
+      else task.status = 'doing';
+    }
+    function statusLabel(st) {
+      const map = {
+        not_started: 'not started',
+        doing: 'doing',
+        paused: 'paused',
+        blocked: 'blocked',
+        done: 'done'
+      };
+      return map[st] || st || 'not started';
+    }
 
     function setTaskFilter(mode) {
       taskFilter = mode;
@@ -381,10 +434,7 @@
     function render() {
       const pList = document.getElementById('projectList');
       pList.innerHTML = db.projects.map(p => {
-        const total = p.tasks.length;
-        const done = p.tasks.filter(t => t.status === 'done').length;
-        const pct = total > 0 ? Math.round((done / total) * 100) : 0;
-        const allDone = total > 0 && done === total;
+        const pg = getProjectProgress(p);
         return `
           <div class="item ${p.id === selProjId ? 'active' : ''}" onclick="selectProject('${escAttr(p.id)}')">
             <div class="item-head">
@@ -395,10 +445,10 @@
               </div>
             </div>
             <div class="proj-meta-row">
-              <span class="meta">${done}/${total} task nhỏ xong (${pct}%)</span>
-              ${allDone ? '<span class="badge done">Xong</span>' : ''}
+              <span class="meta">${pg.doneTasks}/${pg.totalTasks} task xong · <b>${pg.pct}%</b></span>
+              ${pg.allDone ? '<span class="badge done">Xong</span>' : ''}
             </div>
-            <div class="prog-wrap"><div class="prog-bar ${allDone ? 'complete' : ''}" style="width:${pct}%"></div></div>
+            <div class="prog-wrap"><div class="prog-bar ${pg.allDone ? 'complete' : ''}" style="width:${pg.pct}%"></div></div>
           </div>`;
       }).join('') || '<div class="meta">Chưa có Task Lớn nào.</div>';
 
@@ -435,6 +485,8 @@
       if (entries.length) {
         tList.innerHTML = entries.map(({ p, t }) => {
           const d = t.steps.filter(s => s.done).length;
+          const tp = Math.round(getTaskProgress(t) * 100);
+          const w = getTaskWeight(t);
           const isActive = t.id === selTaskId && p.id === selProjId;
           return `
             <div class="item ${isActive ? 'active' : ''}" onclick="selectTask('${escAttr(t.id)}', '${escAttr(p.id)}')">
@@ -446,10 +498,12 @@
                   <button type="button" class="btn-mini danger-soft" onclick="event.stopPropagation(); deleteTask('${escAttr(t.id)}', '${escAttr(p.id)}')">Xóa</button>
                 </div>
               </div>
-              <div style="margin:4px 0;">
-                <span class="badge ${t.status}">${t.status}</span>
-                <span class="meta">${d}/${t.steps.length} steps</span>
+              <div style="margin:4px 0; display:flex; flex-wrap:wrap; align-items:center; gap:4px;">
+                <span class="badge ${escAttr(t.status || 'not_started')}">${esc(statusLabel(t.status || 'not_started'))}</span>
+                <span class="badge weight" title="Trọng số tính % Task Lớn">w:${w}</span>
+                <span class="meta">${d}/${t.steps.length} steps · <b>${tp}%</b></span>
               </div>
+              <div class="prog-wrap" style="margin:4px 0 6px;"><div class="prog-bar ${tp >= 100 ? 'complete' : ''}" style="width:${tp}%"></div></div>
               <div class="meta"><b>Next:</b> ${esc(t.checkpoint?.nextAction || 'Chưa ghi')}</div>
             </div>`;
         }).join('');
@@ -481,7 +535,7 @@
       detail.innerHTML = `
         <div class="goal-banner"><b>Mục tiêu chung (${esc(proj?.title || '')}):</b> ${parentGoal ? esc(parentGoal) : '<i>Chưa ghi mục tiêu chung</i>'}</div>
         <div class="cp-box">
-          <h3>${esc(task.title)} <span class="badge ${task.status}">${task.status}</span></h3>
+          <h3>${esc(task.title)} <span class="badge ${escAttr(task.status || 'not_started')}">${esc(statusLabel(task.status || 'not_started'))}</span> <span class="badge weight">w:${getTaskWeight(task)}</span> <span class="meta">${Math.round(getTaskProgress(task) * 100)}%</span></h3>
           <div class="cp-row"><b>Đang dừng tại:</b> ${esc(cp.stepLabel || 'Chưa ghi')}</div>
           <div class="cp-row"><b>Kết quả gần nhất:</b> ${esc(cp.lastResult || 'Chưa ghi')}</div>
           <div class="cp-row"><b>Next Action:</b> ${esc(cp.nextAction || 'Chưa ghi')}</div>
@@ -541,10 +595,13 @@
       const proj = getProj();
       if (!proj) return alert('Hãy tạo/chọn Task Lớn trước.');
       const title = prompt('Tên Task Nhỏ mới:');
-      if (!title) return;
+      if (!title || !title.trim()) return;
+      const wRaw = prompt('Điểm trọng số của Task Nhỏ (mặc định 10):', '10');
+      const wNum = Number(wRaw);
+      const weight = (wRaw !== null && Number.isFinite(wNum) && wNum > 0) ? wNum : 10;
       const id = 't_' + Date.now();
       proj.tasks.push({
-        id, title, status: 'paused', updatedAt: new Date().toISOString(),
+        id, title: title.trim(), status: 'not_started', weight, updatedAt: new Date().toISOString(),
         checkpoint: { stepLabel: 'Chưa bắt đầu', lastResult: '', nextAction: 'Tạo các step cần làm' },
         steps: []
       });
@@ -560,6 +617,12 @@
       if (title === null) return;
       const trimmed = title.trim();
       if (!trimmed) return alert('Tên Task Nhỏ không được để trống.');
+      const curW = getTaskWeight(t);
+      const wRaw = prompt('Điểm trọng số của Task Nhỏ (lớn hơn 0):', String(curW));
+      if (wRaw !== null) {
+        const wNum = Number(wRaw);
+        if (Number.isFinite(wNum) && wNum > 0) t.weight = wNum;
+      }
       t.title = trimmed;
       t.updatedAt = new Date().toISOString();
       saveDb(); render();
@@ -585,6 +648,7 @@
       const s = task.steps[idx];
       if (!confirm(`Xóa Step ${idx + 1}: "${s.title}"?`)) return;
       task.steps.splice(idx, 1);
+      syncAutoTaskStatus(task, false);
       task.updatedAt = new Date().toISOString();
       saveDb(); render();
     }
@@ -594,12 +658,19 @@
       const title = prompt('Nội dung Step mới:');
       if (!title) return;
       task.steps.push({ id: 's_' + Date.now(), title, done: false, result: '' });
+      syncAutoTaskStatus(task, false);
       task.updatedAt = new Date().toISOString();
       saveDb(); render();
     }
     function toggleStep(sid, checked) {
-      const s = getTask()?.steps.find(x => x.id === sid);
-      if (s) { s.done = checked; getTask().updatedAt = new Date().toISOString(); saveDb(); render(); }
+      const task = getTask();
+      const s = task?.steps.find(x => x.id === sid);
+      if (s) {
+        s.done = checked;
+        syncAutoTaskStatus(task, true);
+        task.updatedAt = new Date().toISOString();
+        saveDb(); render();
+      }
     }
     function editStepTitle(sid, val) {
       const s = getTask()?.steps.find(x => x.id === sid);
@@ -613,7 +684,7 @@
     function openCheckpointModal() {
       const t = getTask();
       if (!t) return alert('Hãy chọn một Task Nhỏ trước.');
-      document.getElementById('cpStatus').value = t.status || 'paused';
+      document.getElementById('cpStatus').value = t.status || 'not_started';
       document.getElementById('cpStep').value = t.checkpoint?.stepLabel || '';
       document.getElementById('cpResult').value = t.checkpoint?.lastResult || '';
       document.getElementById('cpNext').value = t.checkpoint?.nextAction || '';
