@@ -202,6 +202,19 @@
     }
     .goal-banner:hover { border-color: var(--primary); background: var(--primary-soft); }
     .modal-footer-split { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 16px; }
+    .checkbox-row {
+      display: flex; align-items: center; gap: 8px; margin-top: 12px;
+      padding: 8px 10px; background: #f8fafc; border: 1px solid var(--line); border-radius: 8px;
+      font-size: 13px; font-weight: 600; color: var(--text); cursor: pointer;
+    }
+    .checkbox-row input[type="checkbox"] { width: 16px; height: 16px; margin: 0; }
+    .conflict-banner {
+      display: none; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+      background: #fffbeb; border-bottom: 1px solid #fcd34d; color: #78350f;
+      padding: 9px 14px; font-size: 13px;
+    }
+    .conflict-banner.open { display: flex; }
+    .conflict-actions { display: flex; gap: 6px; flex-wrap: wrap; }
     .empty-steps {
       border: 1px dashed #cbd5e1; border-radius: 10px;
       padding: 18px 14px; text-align: center;
@@ -295,6 +308,14 @@
     <button type="button" class="mobile-tab" data-tab="tasks" onclick="switchMobileTab('tasks')">2. Task Nhỏ</button>
     <button type="button" class="mobile-tab" data-tab="detail" onclick="switchMobileTab('detail')">3. Chi tiết</button>
   </nav>
+
+  <div class="conflict-banner" id="conflictBanner" role="alert">
+    <span id="conflictMsg">Phát hiện xung đột: trên Drive có bản mới hơn, máy này cũng có thay đổi chưa đồng bộ.</span>
+    <div class="conflict-actions">
+      <button type="button" class="primary" onclick="resolveConflictPull()">Tải bản mới từ Drive (bỏ sửa cục bộ)</button>
+      <button type="button" class="danger" onclick="resolveConflictForcePush()">Giữ bản máy này &amp; Ghi đè Drive</button>
+    </div>
+  </div>
 
   <main class="layout" id="mainLayout">
     <!-- Cột 1: Task Lớn -->
@@ -396,6 +417,10 @@
       <input type="text" id="cfgUrl" placeholder="https://script.google.com/macros/s/.../exec" />
       <label>SECRET_TOKEN (mã bí mật bạn đặt trong Code.gs)</label>
       <input type="password" id="cfgToken" placeholder="Nhập SECRET_TOKEN" />
+      <label class="checkbox-row">
+        <input type="checkbox" id="cfgAutoSync" />
+        <span>Tự động đồng bộ (Auto-sync khi sửa &amp; khi mở lại tab)</span>
+      </label>
       <div class="modal-actions">
         <button onclick="closeModal('syncModal')">Đóng</button>
         <button class="primary" onclick="saveSyncConfig()">Lưu cấu hình</button>
@@ -418,6 +443,9 @@
   <script>
     const STORAGE_KEY = 'checkpoint_hub_db_v1';
     const CFG_KEY = 'checkpoint_hub_cfg_v1';
+    const SYNC_META_KEY = 'checkpoint_hub_sync_meta_v1';
+    const AUTO_PUSH_DEBOUNCE_MS = 8000;
+    const AUTO_CHECK_COOLDOWN_MS = 30000;
     const DEFAULT_URL = 'https://script.google.com/macros/s/AKfycbw463qiC6c15A2Qhl5GNaj3a_sm49QpWq-W4y_uVIsfCKXiaKE57lwChDq5t0tgTgwIvw/exec';
 
     const sampleDb = {
@@ -458,6 +486,11 @@
     let taskFilter = 'project'; // 'project' | 'doing' | 'blocked'
     let mobileTab = 'projects'; // 'projects' | 'tasks' | 'detail'
     let editModalCtx = null; // { kind: 'project'|'task', id, projId }
+    let isDirty = false;
+    let isSyncing = false;
+    let autoPushTimer = null;
+    let lastCheckAtMs = 0;
+    let lastSyncedAt = loadSyncMeta().lastSyncedAt || null;
 
     function loadDb() {
       try {
@@ -467,16 +500,49 @@
         return structuredClone(sampleDb);
       }
     }
-    function saveDb() {
-      db.updatedAt = new Date().toISOString();
+    function loadSyncMeta() {
+      try {
+        const raw = localStorage.getItem(SYNC_META_KEY);
+        return raw ? JSON.parse(raw) : { lastSyncedAt: null };
+      } catch {
+        return { lastSyncedAt: null };
+      }
+    }
+    function saveSyncMeta(ts) {
+      lastSyncedAt = ts || null;
+      localStorage.setItem(SYNC_META_KEY, JSON.stringify({ lastSyncedAt }));
+    }
+    function isAutoSyncEnabled() {
+      return !!(cfg.url && cfg.token && cfg.autoSync !== false);
+    }
+    function scheduleAutoPush() {
+      if (autoPushTimer) clearTimeout(autoPushTimer);
+      if (!isAutoSyncEnabled() || !isDirty) return;
+      autoPushTimer = setTimeout(() => {
+        autoPushTimer = null;
+        if (isDirty && !isSyncing && isAutoSyncEnabled()) {
+          pushToDrive({ auto: true });
+        }
+      }, AUTO_PUSH_DEBOUNCE_MS);
+    }
+    function saveDb(opts = {}) {
+      const fromRemote = !!opts.fromRemote;
+      if (!fromRemote) {
+        db.updatedAt = new Date().toISOString();
+        isDirty = true;
+        setStatus('Chưa đồng bộ (có thay đổi mới)', 'busy');
+        scheduleAutoPush();
+      }
       localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
     }
     function loadCfg() {
       try {
         const raw = localStorage.getItem(CFG_KEY);
-        return raw ? JSON.parse(raw) : { url: DEFAULT_URL, token: '' };
+        const parsed = raw ? JSON.parse(raw) : { url: DEFAULT_URL, token: '', autoSync: true };
+        if (typeof parsed.autoSync !== 'boolean') parsed.autoSync = true;
+        return parsed;
       } catch {
-        return { url: DEFAULT_URL, token: '' };
+        return { url: DEFAULT_URL, token: '', autoSync: true };
       }
     }
     function getProj() { return db.projects.find(p => p.id === selProjId) || null; }
@@ -951,51 +1017,179 @@
     function openSyncModal() {
       document.getElementById('cfgUrl').value = cfg.url || DEFAULT_URL;
       document.getElementById('cfgToken').value = cfg.token || '';
+      document.getElementById('cfgAutoSync').checked = cfg.autoSync !== false;
       document.getElementById('syncModal').classList.add('open');
     }
     function saveSyncConfig() {
       cfg = {
         url: document.getElementById('cfgUrl').value.trim(),
-        token: document.getElementById('cfgToken').value.trim()
+        token: document.getElementById('cfgToken').value.trim(),
+        autoSync: document.getElementById('cfgAutoSync').checked
       };
       localStorage.setItem(CFG_KEY, JSON.stringify(cfg));
       closeModal('syncModal');
       setStatus('Đã lưu cấu hình Drive.');
+      if (isAutoSyncEnabled()) {
+        if (isDirty) scheduleAutoPush();
+        else autoCheckRemote(true);
+      }
     }
 
-    async function pushToDrive() {
-      if (!cfg.url || !cfg.token) return openSyncModal();
-      setStatus('Đang đồng bộ lên Google Drive...');
+    function showConflictBanner(serverUpdatedAt) {
+      const el = document.getElementById('conflictBanner');
+      const msg = document.getElementById('conflictMsg');
+      if (msg) {
+        const timeStr = serverUpdatedAt ? ` (${new Date(serverUpdatedAt).toLocaleTimeString()})` : '';
+        msg.textContent = `Xung đột dữ liệu: trên Drive có bản mới hơn${timeStr}, máy này cũng đang có thay đổi chưa đồng bộ.`;
+      }
+      if (el) el.classList.add('open');
+      setStatus('Cần xử lý xung đột Drive', 'err');
+    }
+    function hideConflictBanner() {
+      document.getElementById('conflictBanner')?.classList.remove('open');
+    }
+    function isRemoteNewer(remoteTs) {
+      if (!remoteTs) return false;
+      const rMs = Date.parse(remoteTs);
+      if (!Number.isFinite(rMs)) return false;
+      if (!lastSyncedAt) return true;
+      const lMs = Date.parse(lastSyncedAt);
+      if (!Number.isFinite(lMs)) return true;
+      return rMs > lMs;
+    }
+    function applyRemoteDb(remoteData, remoteUpdatedAt, statusMsg) {
+      if (autoPushTimer) { clearTimeout(autoPushTimer); autoPushTimer = null; }
+      db = remoteData;
+      selProjId = db.projects?.some(p => p.id === selProjId) ? selProjId : (db.projects?.[0]?.id || null);
+      const curProj = getProj();
+      selTaskId = curProj?.tasks?.some(t => t.id === selTaskId) ? selTaskId : (curProj?.tasks?.[0]?.id || null);
+      isDirty = false;
+      hideConflictBanner();
+      saveDb({ fromRemote: true });
+      saveSyncMeta(remoteUpdatedAt || db.updatedAt || new Date().toISOString());
+      render();
+      setStatus(statusMsg, 'ok');
+    }
+    function resolveConflictPull() {
+      hideConflictBanner();
+      pullFromDrive({ manual: true, discardLocal: true });
+    }
+    function resolveConflictForcePush() {
+      hideConflictBanner();
+      pushToDrive({ force: true });
+    }
+
+    async function pushToDrive(opts = {}) {
+      const auto = !!opts.auto;
+      const force = !!opts.force;
+      if (!cfg.url || !cfg.token) {
+        if (!auto) openSyncModal();
+        return;
+      }
+      if (auto && !isDirty) return;
+      if (isSyncing) {
+        if (auto) scheduleAutoPush();
+        return;
+      }
+      if (autoPushTimer) { clearTimeout(autoPushTimer); autoPushTimer = null; }
+      isSyncing = true;
+      setStatus(auto ? 'Đang tự động đồng bộ...' : 'Đang đồng bộ lên Google Drive...', 'busy');
+      const pushedUpdatedAt = db.updatedAt || new Date().toISOString();
       try {
         const res = await fetch(cfg.url, {
           method: 'POST',
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify({ token: cfg.token, data: db })
+          body: JSON.stringify({
+            token: cfg.token,
+            data: db,
+            baseUpdatedAt: lastSyncedAt || null,
+            force: force
+          })
         });
         const out = await res.json();
-        if (!out.ok) throw new Error(out.error || 'Lỗi không rõ');
-        setStatus('Đã đồng bộ lên Drive lúc ' + new Date().toLocaleTimeString());
+        if (out && out.conflict) {
+          showConflictBanner(out.serverUpdatedAt);
+          return;
+        }
+        if (!out || !out.ok) throw new Error(out?.error || 'Lỗi không rõ');
+        const serverTs = out.updatedAt || pushedUpdatedAt;
+        // If user edited again during the in-flight request, keep isDirty true!
+        if (db.updatedAt === pushedUpdatedAt) {
+          isDirty = false;
+          hideConflictBanner();
+        }
+        saveSyncMeta(serverTs);
+        setStatus((auto ? 'Đã tự đồng bộ lúc ' : 'Đã đồng bộ lên Drive lúc ') + new Date().toLocaleTimeString(), 'ok');
       } catch (err) {
-        setStatus('Lỗi đồng bộ: ' + err.message);
+        setStatus('Lỗi đồng bộ: ' + err.message, 'err');
+      } finally {
+        isSyncing = false;
       }
     }
 
-    async function pullFromDrive() {
-      if (!cfg.url || !cfg.token) return openSyncModal();
-      setStatus('Đang tải dữ liệu từ Google Drive...');
+    async function pullFromDrive(opts = {}) {
+      const auto = !!opts.auto;
+      if (!cfg.url || !cfg.token) {
+        if (!auto) openSyncModal();
+        return;
+      }
+      if (isSyncing) return;
+      isSyncing = true;
+      setStatus(auto ? 'Đang tải bản mới từ Drive...' : 'Đang tải dữ liệu từ Google Drive...', 'busy');
       try {
         const url = cfg.url + (cfg.url.includes('?') ? '&' : '?') + 'token=' + encodeURIComponent(cfg.token);
         const res = await fetch(url);
         const out = await res.json();
-        if (!out.ok) throw new Error(out.error || 'Lỗi không rõ');
-        if (!out.data) return setStatus('Trên Drive chưa có dữ liệu.');
-        db = out.data;
-        selProjId = db.projects?.[0]?.id || null;
-        selTaskId = db.projects?.[0]?.tasks?.[0]?.id || null;
-        saveDb(); render();
-        setStatus('Đã tải dữ liệu mới nhất từ Drive.');
+        if (!out || !out.ok) throw new Error(out?.error || 'Lỗi không rõ');
+        if (!out.data) {
+          setStatus('Trên Drive chưa có dữ liệu.');
+          return;
+        }
+        const remoteTs = out.updatedAt || out.data.updatedAt || null;
+        if (auto && isDirty && isRemoteNewer(remoteTs)) {
+          showConflictBanner(remoteTs);
+          return;
+        }
+        const msg = auto
+          ? ('Tự cập nhật từ Drive lúc ' + new Date().toLocaleTimeString())
+          : ('Đã tải dữ liệu mới nhất từ Drive lúc ' + new Date().toLocaleTimeString());
+        applyRemoteDb(out.data, remoteTs, msg);
       } catch (err) {
-        setStatus('Lỗi tải dữ liệu: ' + err.message);
+        setStatus('Lỗi tải dữ liệu: ' + err.message, 'err');
+      } finally {
+        isSyncing = false;
+      }
+    }
+
+    async function autoCheckRemote(ignoreCooldown = false) {
+      if (!isAutoSyncEnabled() || isSyncing) return;
+      const now = Date.now();
+      if (!ignoreCooldown && (now - lastCheckAtMs) < AUTO_CHECK_COOLDOWN_MS) return;
+      lastCheckAtMs = now;
+      isSyncing = true;
+      try {
+        const metaUrl = cfg.url + (cfg.url.includes('?') ? '&' : '?') + 'token=' + encodeURIComponent(cfg.token) + '&meta=1';
+        const res = await fetch(metaUrl);
+        const out = await res.json();
+        if (!out || !out.ok) return;
+        const remoteTs = out.updatedAt || out.data?.updatedAt || null;
+        if (!isRemoteNewer(remoteTs)) return;
+        if (isDirty) {
+          showConflictBanner(remoteTs);
+          return;
+        }
+        // If backend returned full data (older Code.gs ignoring meta=1), apply immediately
+        if (out.data) {
+          applyRemoteDb(out.data, remoteTs, 'Tự cập nhật từ Drive lúc ' + new Date().toLocaleTimeString());
+          return;
+        }
+        // Otherwise fetch full data from Drive
+        isSyncing = false;
+        await pullFromDrive({ auto: true });
+      } catch {
+        // Silent on background check so UX isn't interrupted
+      } finally {
+        isSyncing = false;
       }
     }
 
@@ -1023,21 +1217,33 @@
     }
 
     function closeModal(id) { document.getElementById(id).classList.remove('open'); }
-    function setStatus(msg) {
+    function setStatus(msg, state) {
       document.getElementById('syncStatus').textContent = msg;
       const dot = document.getElementById('syncDot');
       if (!dot) return;
       dot.classList.remove('ok', 'err', 'busy');
-      if (msg.includes('Lỗi')) dot.classList.add('err');
-      else if (msg.includes('Đang ')) dot.classList.add('busy');
-      else if (msg.includes('Đã đồng bộ') || msg.includes('Đã tải')) dot.classList.add('ok');
+      if (state) { dot.classList.add(state); return; }
+      if (msg.includes('Lỗi') || msg.includes('xung đột')) dot.classList.add('err');
+      else if (msg.includes('Đang ') || msg.includes('Chưa đồng bộ')) dot.classList.add('busy');
+      else if (msg.includes('Đã đồng bộ') || msg.includes('Đã tải') || msg.includes('Tự cập nhật')) dot.classList.add('ok');
     }
     function esc(s) { return String(s).replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m])); }
     function escAttr(s) { return esc(s); }
 
     document.addEventListener('click', closeHdrMenu);
     window.addEventListener('resize', applyMobileTabUI);
+    window.addEventListener('beforeunload', (e) => {
+      if (isDirty) {
+        e.preventDefault();
+        e.returnValue = '';
+      }
+    });
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') autoCheckRemote(false);
+    });
+    window.addEventListener('focus', () => autoCheckRemote(false));
     render();
+    if (isAutoSyncEnabled()) autoCheckRemote(true);
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => {
         navigator.serviceWorker.register('./sw.js').catch(() => {});
