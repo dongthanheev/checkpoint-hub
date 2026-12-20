@@ -163,7 +163,8 @@
     .badge.paused { background: #fef3c7; color: #92400e; }
     .badge.blocked { background: #fee2e2; color: #991b1b; }
     .badge.done { background: #dcfce7; color: #166534; }
-    .badge.weight { background: #eef2ff; color: #3730a3; }
+    .badge.weight { background: #eef2ff; color: #3730a3; border: 1px solid #c7d2fe; cursor: pointer; transition: 0.15s; }
+    .badge.weight:hover { background: #e0e7ff; border-color: #818cf8; }
     .cp-box {
       background: #f8fafc; border: 1px solid var(--line);
       border-left: 4px solid var(--primary);
@@ -500,7 +501,7 @@
               </div>
               <div style="margin:4px 0; display:flex; flex-wrap:wrap; align-items:center; gap:4px;">
                 <span class="badge ${escAttr(t.status || 'not_started')}">${esc(statusLabel(t.status || 'not_started'))}</span>
-                <span class="badge weight" title="Trọng số tính % Task Lớn">w:${w}</span>
+                <span class="badge weight" title="Bấm để sửa điểm trọng số" onclick="event.stopPropagation(); editTaskWeight('${escAttr(t.id)}', '${escAttr(p.id)}')">w:${w}</span>
                 <span class="meta">${d}/${t.steps.length} steps · <b>${tp}%</b></span>
               </div>
               <div class="prog-wrap" style="margin:4px 0 6px;"><div class="prog-bar ${tp >= 100 ? 'complete' : ''}" style="width:${tp}%"></div></div>
@@ -535,7 +536,7 @@
       detail.innerHTML = `
         <div class="goal-banner"><b>Mục tiêu chung (${esc(proj?.title || '')}):</b> ${parentGoal ? esc(parentGoal) : '<i>Chưa ghi mục tiêu chung</i>'}</div>
         <div class="cp-box">
-          <h3>${esc(task.title)} <span class="badge ${escAttr(task.status || 'not_started')}">${esc(statusLabel(task.status || 'not_started'))}</span> <span class="badge weight">w:${getTaskWeight(task)}</span> <span class="meta">${Math.round(getTaskProgress(task) * 100)}%</span></h3>
+          <h3>${esc(task.title)} <span class="badge ${escAttr(task.status || 'not_started')}">${esc(statusLabel(task.status || 'not_started'))}</span> <span class="badge weight" title="Bấm để sửa điểm trọng số" onclick="editTaskWeight('${escAttr(task.id)}', '${escAttr(proj?.id || '')}')">w:${getTaskWeight(task)}</span> <span class="meta">${Math.round(getTaskProgress(task) * 100)}%</span></h3>
           <div class="cp-row"><b>Đang dừng tại:</b> ${esc(cp.stepLabel || 'Chưa ghi')}</div>
           <div class="cp-row"><b>Kết quả gần nhất:</b> ${esc(cp.lastResult || 'Chưa ghi')}</div>
           <div class="cp-row"><b>Next Action:</b> ${esc(cp.nextAction || 'Chưa ghi')}</div>
@@ -624,6 +625,20 @@
         if (Number.isFinite(wNum) && wNum > 0) t.weight = wNum;
       }
       t.title = trimmed;
+      t.updatedAt = new Date().toISOString();
+      saveDb(); render();
+    }
+    function editTaskWeight(id, projId) {
+      const proj = projId ? (db.projects.find(p => p.id === projId) || null) : getProj();
+      if (!proj) return;
+      const t = proj.tasks.find(x => x.id === id);
+      if (!t) return;
+      const curW = getTaskWeight(t);
+      const wRaw = prompt(`Điểm trọng số của "${t.title}" (lớn hơn 0):`, String(curW));
+      if (wRaw === null) return;
+      const wNum = Number(wRaw);
+      if (!Number.isFinite(wNum) || wNum <= 0) return alert('Điểm trọng số phải là số lớn hơn 0.');
+      t.weight = wNum;
       t.updatedAt = new Date().toISOString();
       saveDb(); render();
     }
