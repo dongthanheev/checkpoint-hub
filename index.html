@@ -1,0 +1,519 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <title>Checkpoint Hub — Quản lý Task 3 Tầng</title>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --card: #ffffff;
+      --text: #18212f;
+      --muted: #5d6b82;
+      --line: #e2e8f0;
+      --primary: #2563eb;
+      --primary-soft: #eff6ff;
+      --ok: #16a34a;
+      --warn: #d97706;
+      --danger: #dc2626;
+      --radius: 12px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+    header {
+      position: sticky; top: 0; z-index: 20;
+      background: #0f172a; color: #fff;
+      padding: 12px 16px;
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      flex-wrap: wrap;
+    }
+    header h1 { margin: 0; font-size: 16px; font-weight: 700; }
+    .hdr-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+    button {
+      border: 1px solid var(--line);
+      background: #fff;
+      color: var(--text);
+      padding: 7px 12px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button.primary { background: var(--primary); color: #fff; border-color: var(--primary); }
+    button.ok { background: var(--ok); color: #fff; border-color: var(--ok); }
+    button.warn { background: var(--warn); color: #fff; border-color: var(--warn); }
+    button.danger { background: var(--danger); color: #fff; border-color: var(--danger); }
+    button.ghost { background: rgba(255,255,255,0.12); color: #fff; border-color: rgba(255,255,255,0.2); }
+    .layout {
+      display: grid;
+      grid-template-columns: 260px 320px 1fr;
+      gap: 14px;
+      padding: 14px;
+      max-width: 1480px;
+      margin: 0 auto;
+    }
+    @media (max-width: 980px) {
+      .layout { grid-template-columns: 1fr; padding: 10px; }
+    }
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 12px;
+      min-height: 160px;
+    }
+    .panel-head {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 10px; gap: 8px;
+    }
+    .panel-head h2 { margin: 0; font-size: 14px; text-transform: uppercase; letter-spacing: 0.4px; color: var(--muted); }
+    .item {
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 10px;
+      margin-bottom: 8px;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+    .item:hover { border-color: #94a3b8; }
+    .item.active { border-color: var(--primary); background: var(--primary-soft); }
+    .item-title { font-weight: 700; font-size: 14px; margin-bottom: 4px; }
+    .meta { font-size: 12px; color: var(--muted); }
+    .badge {
+      display: inline-block; font-size: 11px; font-weight: 700;
+      padding: 2px 7px; border-radius: 999px; margin-right: 4px;
+      background: #e2e8f0; color: #334155;
+    }
+    .badge.doing { background: #dbeafe; color: #1d4ed8; }
+    .badge.paused { background: #fef3c7; color: #92400e; }
+    .badge.blocked { background: #fee2e2; color: #991b1b; }
+    .badge.done { background: #dcfce7; color: #166534; }
+    .cp-box {
+      background: #f8fafc; border: 1px solid var(--line);
+      border-left: 4px solid var(--primary);
+      border-radius: 10px; padding: 12px; margin-bottom: 12px;
+    }
+    .cp-box h3 { margin: 0 0 8px 0; font-size: 14px; }
+    .cp-row { font-size: 13px; margin: 4px 0; }
+    .step-card {
+      border: 1px solid var(--line); border-radius: 10px;
+      padding: 10px; margin-bottom: 8px; background: #fff;
+    }
+    .step-top { display: flex; align-items: center; gap: 8px; }
+    .step-top input[type="text"] {
+      flex: 1; border: 1px solid transparent; font-weight: 600; font-size: 13px; padding: 4px 6px; border-radius: 6px;
+    }
+    .step-top input[type="text"]:focus { border-color: var(--primary); outline: none; background: #f8fafc; }
+    .step-result {
+      width: 100%; margin-top: 6px; padding: 6px 8px;
+      border: 1px solid var(--line); border-radius: 6px; font-size: 12px; resize: vertical;
+    }
+    .modal-bg {
+      position: fixed; inset: 0; background: rgba(15,23,42,0.55);
+      display: none; align-items: center; justify-content: center; padding: 16px; z-index: 50;
+    }
+    .modal-bg.open { display: flex; }
+    .modal {
+      background: #fff; border-radius: 14px; padding: 16px;
+      width: 100%; max-width: 520px; max-height: 90vh; overflow: auto;
+    }
+    .modal h3 { margin: 0 0 12px 0; font-size: 16px; }
+    label { display: block; font-size: 12px; font-weight: 700; color: var(--muted); margin: 10px 0 4px; }
+    input[type="text"], input[type="password"], textarea, select {
+      width: 100%; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; font-size: 13px;
+    }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+    .status-bar { font-size: 12px; color: #cbd5e1; }
+    pre.ai-box {
+      background: #0f172a; color: #e2e8f0; padding: 10px; border-radius: 8px;
+      font-size: 12px; white-space: pre-wrap; max-height: 300px; overflow: auto;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>Checkpoint Hub</h1>
+      <div class="status-bar" id="syncStatus">Lưu cục bộ (chưa đồng bộ Drive)</div>
+    </div>
+    <div class="hdr-actions">
+      <button class="ghost" onclick="openAiModal()">Gói AI & .md</button>
+      <button class="ghost" onclick="openSyncModal()">Cài đặt Drive</button>
+      <button class="primary" onclick="pushToDrive()">Đồng bộ lên Drive</button>
+      <button class="ghost" onclick="pullFromDrive()">Tải từ Drive</button>
+    </div>
+  </header>
+
+  <main class="layout">
+    <!-- Cột 1: Task Lớn -->
+    <section class="panel">
+      <div class="panel-head">
+        <h2>1. Task Lớn</h2>
+        <button onclick="addProject()">+ Thêm</button>
+      </div>
+      <div id="projectList"></div>
+    </section>
+
+    <!-- Cột 2: Task Nhỏ -->
+    <section class="panel">
+      <div class="panel-head">
+        <h2>2. Task Nhỏ</h2>
+        <button onclick="addTask()">+ Thêm</button>
+      </div>
+      <div id="taskList"></div>
+    </section>
+
+    <!-- Cột 3: Chi tiết Step & Checkpoint -->
+    <section class="panel">
+      <div class="panel-head">
+        <h2 id="detailHeader">3. Chi tiết & Các bước</h2>
+        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+          <button class="warn" onclick="openCheckpointModal()">Lưu điểm dừng</button>
+          <button class="ok" onclick="addStep()">+ Thêm Step</button>
+        </div>
+      </div>
+      <div id="taskDetail"></div>
+    </section>
+  </main>
+
+  <!-- Modal Checkpoint -->
+  <div class="modal-bg" id="cpModal">
+    <div class="modal">
+      <h3>Đóng băng ngữ cảnh (Checkpoint)</h3>
+      <label>Trạng thái task</label>
+      <select id="cpStatus">
+        <option value="doing">Đang làm (doing)</option>
+        <option value="paused">Tạm dừng (paused)</option>
+        <option value="blocked">Đang chờ / Bị chặn (blocked)</option>
+        <option value="done">Hoàn thành (done)</option>
+      </select>
+      <label>Đang dừng ở Step nào?</label>
+      <input type="text" id="cpStep" placeholder="Ví dụ: Step 5/10 - Kiểm tra kết quả..." />
+      <label>Kết quả gần nhất / Vướng mắc</label>
+      <textarea id="cpResult" rows="3" placeholder="Vừa làm ra số liệu gì, đang kẹt ở đâu..."></textarea>
+      <label>Quay lại làm gì đầu tiên? (Next Action)</label>
+      <textarea id="cpNext" rows="2" placeholder="Viết hành động cụ thể bắt đầu bằng động từ..."></textarea>
+      <div class="modal-actions">
+        <button onclick="closeModal('cpModal')">Hủy</button>
+        <button class="primary" onclick="saveCheckpoint()">Lưu Checkpoint</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Đồng bộ Google Drive -->
+  <div class="modal-bg" id="syncModal">
+    <div class="modal">
+      <h3>Kết nối Google Apps Script (Drive)</h3>
+      <label>Web app URL (link .../exec)</label>
+      <input type="text" id="cfgUrl" placeholder="https://script.google.com/macros/s/.../exec" />
+      <label>SECRET_TOKEN (mã bí mật bạn đặt trong Code.gs)</label>
+      <input type="password" id="cfgToken" placeholder="Nhập SECRET_TOKEN" />
+      <div class="modal-actions">
+        <button onclick="closeModal('syncModal')">Đóng</button>
+        <button class="primary" onclick="saveSyncConfig()">Lưu cấu hình</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Gói AI -->
+  <div class="modal-bg" id="aiModal">
+    <div class="modal">
+      <h3>Gói ngữ cảnh cho AI đọc</h3>
+      <pre class="ai-box" id="aiText"></pre>
+      <div class="modal-actions">
+        <button onclick="closeModal('aiModal')">Đóng</button>
+        <button class="primary" onclick="copyAiText()">Copy Prompt</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'checkpoint_hub_db_v1';
+    const CFG_KEY = 'checkpoint_hub_cfg_v1';
+    const DEFAULT_URL = 'https://script.google.com/macros/s/AKfycbw463qiC6c15A2Qhl5GNaj3a_sm49QpWq-W4y_uVIsfCKXiaKE57lwChDq5t0tgTgwIvw/exec';
+
+    const sampleDb = {
+      updatedAt: new Date().toISOString(),
+      projects: [
+        {
+          id: 'p1',
+          title: 'Dự án mẫu A',
+          goal: 'Hoàn thiện và kiểm tra đầu ra cuối cùng',
+          constraints: 'Ưu tiên luồng đơn giản, dễ quay lại sau khi gián đoạn',
+          tasks: [
+            {
+              id: 't1',
+              title: 'Nhánh 1: Xử lý phần cốt lõi',
+              status: 'doing',
+              updatedAt: new Date().toISOString(),
+              checkpoint: {
+                stepLabel: 'Step 2/3 - Đang kiểm tra kết quả',
+                lastResult: 'Đã hoàn tất bước 1, chưa có lỗi.',
+                nextAction: 'Mở bước 2 và ghi lại số liệu đo được.'
+              },
+              steps: [
+                { id: 's1', title: 'Chuẩn bị dữ liệu đầu vào', done: true, result: 'Xong, đủ file nguồn.' },
+                { id: 's2', title: 'Chạy thử và kiểm tra kết quả', done: false, result: '' },
+                { id: 's3', title: 'Chốt kết quả & bàn giao', done: false, result: '' }
+              ]
+            }
+          ]
+        }
+      ]
+    };
+
+    let db = loadDb();
+    let cfg = loadCfg();
+    let selProjId = db.projects[0]?.id || null;
+    let selTaskId = db.projects[0]?.tasks[0]?.id || null;
+
+    function loadDb() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        return raw ? JSON.parse(raw) : structuredClone(sampleDb);
+      } catch {
+        return structuredClone(sampleDb);
+      }
+    }
+    function saveDb() {
+      db.updatedAt = new Date().toISOString();
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
+    }
+    function loadCfg() {
+      try {
+        const raw = localStorage.getItem(CFG_KEY);
+        return raw ? JSON.parse(raw) : { url: DEFAULT_URL, token: '' };
+      } catch {
+        return { url: DEFAULT_URL, token: '' };
+      }
+    }
+    function getProj() { return db.projects.find(p => p.id === selProjId) || null; }
+    function getTask() {
+      const p = getProj();
+      return p ? (p.tasks.find(t => t.id === selTaskId) || null) : null;
+    }
+
+    function render() {
+      const pList = document.getElementById('projectList');
+      pList.innerHTML = db.projects.map(p => {
+        const total = p.tasks.length;
+        const done = p.tasks.filter(t => t.status === 'done').length;
+        return `
+          <div class="item ${p.id === selProjId ? 'active' : ''}" onclick="selectProject('${p.id}')">
+            <div class="item-title">${esc(p.title)}</div>
+            <div class="meta">${done}/${total} task nhỏ xong</div>
+          </div>`;
+      }).join('') || '<div class="meta">Chưa có Task Lớn nào.</div>';
+
+      const proj = getProj();
+      const tList = document.getElementById('taskList');
+      if (!proj) {
+        tList.innerHTML = '<div class="meta">Hãy chọn hoặc tạo một Task Lớn.</div>';
+      } else {
+        tList.innerHTML = proj.tasks.map(t => {
+          const d = t.steps.filter(s => s.done).length;
+          return `
+            <div class="item ${t.id === selTaskId ? 'active' : ''}" onclick="selectTask('${t.id}')">
+              <div class="item-title">${esc(t.title)}</div>
+              <div style="margin:4px 0;">
+                <span class="badge ${t.status}">${t.status}</span>
+                <span class="meta">${d}/${t.steps.length} steps</span>
+              </div>
+              <div class="meta"><b>Next:</b> ${esc(t.checkpoint?.nextAction || 'Chưa ghi')}</div>
+            </div>`;
+        }).join('') || '<div class="meta">Chưa có Task Nhỏ nào.</div>';
+      }
+
+      const task = getTask();
+      const detail = document.getElementById('taskDetail');
+      if (!task) {
+        detail.innerHTML = '<div class="meta">Chọn một Task Nhỏ ở cột giữa để xem chi tiết.</div>';
+        return;
+      }
+
+      const cp = task.checkpoint || {};
+      detail.innerHTML = `
+        <div class="cp-box">
+          <h3>${esc(task.title)} <span class="badge ${task.status}">${task.status}</span></h3>
+          <div class="cp-row"><b>Đang dừng tại:</b> ${esc(cp.stepLabel || 'Chưa ghi')}</div>
+          <div class="cp-row"><b>Kết quả gần nhất:</b> ${esc(cp.lastResult || 'Chưa ghi')}</div>
+          <div class="cp-row"><b>Next Action:</b> ${esc(cp.nextAction || 'Chưa ghi')}</div>
+        </div>
+        <div>
+          ${task.steps.map((s, idx) => `
+            <div class="step-card">
+              <div class="step-top">
+                <input type="checkbox" ${s.done ? 'checked' : ''} onchange="toggleStep('${s.id}', this.checked)" />
+                <span class="meta"><b>Step ${idx + 1}:</b></span>
+                <input type="text" value="${escAttr(s.title)}" onchange="editStepTitle('${s.id}', this.value)" />
+              </div>
+              <textarea class="step-result" rows="2" placeholder="Ghi kết quả / lỗi / file đầu ra của bước này..." onchange="editStepResult('${s.id}', this.value)">${esc(s.result || '')}</textarea>
+            </div>
+          `).join('')}
+        </div>
+      `;
+    }
+
+    function selectProject(id) {
+      selProjId = id;
+      const p = getProj();
+      selTaskId = p?.tasks[0]?.id || null;
+      render();
+    }
+    function selectTask(id) { selTaskId = id; render(); }
+
+    function addProject() {
+      const title = prompt('Tên Task Lớn mới:');
+      if (!title) return;
+      const goal = prompt('Mục tiêu chung (có thể bỏ trống):') || '';
+      const id = 'p_' + Date.now();
+      db.projects.push({ id, title, goal, constraints: '', tasks: [] });
+      selProjId = id; selTaskId = null;
+      saveDb(); render();
+    }
+    function addTask() {
+      const proj = getProj();
+      if (!proj) return alert('Hãy tạo/chọn Task Lớn trước.');
+      const title = prompt('Tên Task Nhỏ mới:');
+      if (!title) return;
+      const id = 't_' + Date.now();
+      proj.tasks.push({
+        id, title, status: 'paused', updatedAt: new Date().toISOString(),
+        checkpoint: { stepLabel: 'Chưa bắt đầu', lastResult: '', nextAction: 'Tạo các step cần làm' },
+        steps: []
+      });
+      selTaskId = id;
+      saveDb(); render();
+    }
+    function addStep() {
+      const task = getTask();
+      if (!task) return alert('Hãy chọn một Task Nhỏ trước.');
+      const title = prompt('Nội dung Step mới:');
+      if (!title) return;
+      task.steps.push({ id: 's_' + Date.now(), title, done: false, result: '' });
+      task.updatedAt = new Date().toISOString();
+      saveDb(); render();
+    }
+    function toggleStep(sid, checked) {
+      const s = getTask()?.steps.find(x => x.id === sid);
+      if (s) { s.done = checked; getTask().updatedAt = new Date().toISOString(); saveDb(); render(); }
+    }
+    function editStepTitle(sid, val) {
+      const s = getTask()?.steps.find(x => x.id === sid);
+      if (s) { s.title = val; saveDb(); }
+    }
+    function editStepResult(sid, val) {
+      const s = getTask()?.steps.find(x => x.id === sid);
+      if (s) { s.result = val; saveDb(); }
+    }
+
+    function openCheckpointModal() {
+      const t = getTask();
+      if (!t) return alert('Hãy chọn một Task Nhỏ trước.');
+      document.getElementById('cpStatus').value = t.status || 'paused';
+      document.getElementById('cpStep').value = t.checkpoint?.stepLabel || '';
+      document.getElementById('cpResult').value = t.checkpoint?.lastResult || '';
+      document.getElementById('cpNext').value = t.checkpoint?.nextAction || '';
+      document.getElementById('cpModal').classList.add('open');
+    }
+    function saveCheckpoint() {
+      const t = getTask();
+      if (!t) return;
+      t.status = document.getElementById('cpStatus').value;
+      t.checkpoint = {
+        stepLabel: document.getElementById('cpStep').value.trim(),
+        lastResult: document.getElementById('cpResult').value.trim(),
+        nextAction: document.getElementById('cpNext').value.trim()
+      };
+      t.updatedAt = new Date().toISOString();
+      saveDb(); closeModal('cpModal'); render();
+    }
+
+    function openSyncModal() {
+      document.getElementById('cfgUrl').value = cfg.url || DEFAULT_URL;
+      document.getElementById('cfgToken').value = cfg.token || '';
+      document.getElementById('syncModal').classList.add('open');
+    }
+    function saveSyncConfig() {
+      cfg = {
+        url: document.getElementById('cfgUrl').value.trim(),
+        token: document.getElementById('cfgToken').value.trim()
+      };
+      localStorage.setItem(CFG_KEY, JSON.stringify(cfg));
+      closeModal('syncModal');
+      setStatus('Đã lưu cấu hình Drive.');
+    }
+
+    async function pushToDrive() {
+      if (!cfg.url || !cfg.token) return openSyncModal();
+      setStatus('Đang đồng bộ lên Google Drive...');
+      try {
+        const res = await fetch(cfg.url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ token: cfg.token, data: db })
+        });
+        const out = await res.json();
+        if (!out.ok) throw new Error(out.error || 'Lỗi không rõ');
+        setStatus('Đã đồng bộ lên Drive lúc ' + new Date().toLocaleTimeString());
+      } catch (err) {
+        setStatus('Lỗi đồng bộ: ' + err.message);
+      }
+    }
+
+    async function pullFromDrive() {
+      if (!cfg.url || !cfg.token) return openSyncModal();
+      setStatus('Đang tải dữ liệu từ Google Drive...');
+      try {
+        const url = cfg.url + (cfg.url.includes('?') ? '&' : '?') + 'token=' + encodeURIComponent(cfg.token);
+        const res = await fetch(url);
+        const out = await res.json();
+        if (!out.ok) throw new Error(out.error || 'Lỗi không rõ');
+        if (!out.data) return setStatus('Trên Drive chưa có dữ liệu.');
+        db = out.data;
+        selProjId = db.projects?.[0]?.id || null;
+        selTaskId = db.projects?.[0]?.tasks?.[0]?.id || null;
+        saveDb(); render();
+        setStatus('Đã tải dữ liệu mới nhất từ Drive.');
+      } catch (err) {
+        setStatus('Lỗi tải dữ liệu: ' + err.message);
+      }
+    }
+
+    function openAiModal() {
+      const p = getProj(), t = getTask();
+      if (!p || !t) return alert('Hãy chọn một Task Nhỏ trước.');
+      const lines = [
+        `Hãy tư vấn bước tiếp theo cho task sau:`,
+        `- Task Lớn: ${p.title}`,
+        `- Mục tiêu chung: ${p.goal || 'Chưa ghi'}`,
+        `- Task Nhỏ: ${t.title} (${t.status})`,
+        `- Đang dừng tại: ${t.checkpoint?.stepLabel || 'Chưa ghi'}`,
+        `- Kết quả gần nhất: ${t.checkpoint?.lastResult || 'Chưa ghi'}`,
+        `- Next Action: ${t.checkpoint?.nextAction || 'Chưa ghi'}`,
+        ``,
+        `Nhật ký các bước:`,
+        ...t.steps.map((s, i) => `${i + 1}. [${s.done ? 'x' : ' '}] ${s.title}${s.result ? ' -> Kết quả: ' + s.result : ''}`)
+      ];
+      document.getElementById('aiText').textContent = lines.join('\n');
+      document.getElementById('aiModal').classList.add('open');
+    }
+    function copyAiText() {
+      navigator.clipboard.writeText(document.getElementById('aiText').textContent);
+      alert('Đã copy prompt cho AI.');
+    }
+
+    function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+    function setStatus(msg) { document.getElementById('syncStatus').textContent = msg; }
+    function esc(s) { return String(s).replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m])); }
+    function escAttr(s) { return esc(s); }
+
+    render();
+  </script>
+</body>
+</html>
