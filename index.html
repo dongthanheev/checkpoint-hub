@@ -82,7 +82,19 @@
     }
     .item:hover { border-color: #94a3b8; }
     .item.active { border-color: var(--primary); background: var(--primary-soft); }
-    .item-title { font-weight: 700; font-size: 14px; margin-bottom: 4px; }
+    .item-head {
+      display: flex; align-items: flex-start; justify-content: space-between;
+      gap: 6px; margin-bottom: 4px;
+    }
+    .item-title { font-weight: 700; font-size: 14px; line-height: 1.3; word-break: break-word; }
+    .item-actions { display: flex; gap: 4px; flex-shrink: 0; }
+    button.btn-mini {
+      padding: 2px 7px; font-size: 11px; font-weight: 600;
+      border-radius: 6px; line-height: 1.4;
+      background: #f8fafc; color: var(--muted); border-color: var(--line);
+    }
+    button.btn-mini:hover { border-color: var(--primary); color: var(--primary); background: var(--primary-soft); }
+    button.btn-mini.danger-soft:hover { border-color: var(--danger); color: var(--danger); background: #fef2f2; }
     .meta { font-size: 12px; color: var(--muted); }
     .badge {
       display: inline-block; font-size: 11px; font-weight: 700;
@@ -304,8 +316,14 @@
         const total = p.tasks.length;
         const done = p.tasks.filter(t => t.status === 'done').length;
         return `
-          <div class="item ${p.id === selProjId ? 'active' : ''}" onclick="selectProject('${p.id}')">
-            <div class="item-title">${esc(p.title)}</div>
+          <div class="item ${p.id === selProjId ? 'active' : ''}" onclick="selectProject('${escAttr(p.id)}')">
+            <div class="item-head">
+              <div class="item-title" title="${escAttr(p.goal || '')}">${esc(p.title)}</div>
+              <div class="item-actions">
+                <button type="button" class="btn-mini" onclick="event.stopPropagation(); editProject('${escAttr(p.id)}')">Sửa</button>
+                <button type="button" class="btn-mini danger-soft" onclick="event.stopPropagation(); deleteProject('${escAttr(p.id)}')">Xóa</button>
+              </div>
+            </div>
             <div class="meta">${done}/${total} task nhỏ xong</div>
           </div>`;
       }).join('') || '<div class="meta">Chưa có Task Lớn nào.</div>';
@@ -318,8 +336,14 @@
         tList.innerHTML = proj.tasks.map(t => {
           const d = t.steps.filter(s => s.done).length;
           return `
-            <div class="item ${t.id === selTaskId ? 'active' : ''}" onclick="selectTask('${t.id}')">
-              <div class="item-title">${esc(t.title)}</div>
+            <div class="item ${t.id === selTaskId ? 'active' : ''}" onclick="selectTask('${escAttr(t.id)}')">
+              <div class="item-head">
+                <div class="item-title">${esc(t.title)}</div>
+                <div class="item-actions">
+                  <button type="button" class="btn-mini" onclick="event.stopPropagation(); editTask('${escAttr(t.id)}')">Sửa</button>
+                  <button type="button" class="btn-mini danger-soft" onclick="event.stopPropagation(); deleteTask('${escAttr(t.id)}')">Xóa</button>
+                </div>
+              </div>
               <div style="margin:4px 0;">
                 <span class="badge ${t.status}">${t.status}</span>
                 <span class="meta">${d}/${t.steps.length} steps</span>
@@ -376,6 +400,31 @@
       selProjId = id; selTaskId = null;
       saveDb(); render();
     }
+    function editProject(id) {
+      const p = db.projects.find(x => x.id === id);
+      if (!p) return;
+      const title = prompt('Sửa tên Task Lớn:', p.title);
+      if (title === null) return;
+      const trimmedTitle = title.trim();
+      if (!trimmedTitle) return alert('Tên Task Lớn không được để trống.');
+      const goal = prompt('Sửa mục tiêu chung (có thể bỏ trống):', p.goal || '');
+      p.title = trimmedTitle;
+      if (goal !== null) p.goal = goal.trim();
+      saveDb(); render();
+    }
+    function deleteProject(id) {
+      const idx = db.projects.findIndex(x => x.id === id);
+      if (idx === -1) return;
+      const p = db.projects[idx];
+      const count = Array.isArray(p.tasks) ? p.tasks.length : 0;
+      if (!confirm(`Xóa Task Lớn "${p.title}"${count ? ` và ${count} task nhỏ bên trong` : ''}?`)) return;
+      db.projects.splice(idx, 1);
+      if (selProjId === id) {
+        selProjId = db.projects[0]?.id || null;
+        selTaskId = db.projects[0]?.tasks?.[0]?.id || null;
+      }
+      saveDb(); render();
+    }
     function addTask() {
       const proj = getProj();
       if (!proj) return alert('Hãy tạo/chọn Task Lớn trước.');
@@ -388,6 +437,32 @@
         steps: []
       });
       selTaskId = id;
+      saveDb(); render();
+    }
+    function editTask(id) {
+      const proj = getProj();
+      if (!proj) return;
+      const t = proj.tasks.find(x => x.id === id);
+      if (!t) return;
+      const title = prompt('Sửa tên Task Nhỏ:', t.title);
+      if (title === null) return;
+      const trimmed = title.trim();
+      if (!trimmed) return alert('Tên Task Nhỏ không được để trống.');
+      t.title = trimmed;
+      t.updatedAt = new Date().toISOString();
+      saveDb(); render();
+    }
+    function deleteTask(id) {
+      const proj = getProj();
+      if (!proj) return;
+      const idx = proj.tasks.findIndex(x => x.id === id);
+      if (idx === -1) return;
+      const t = proj.tasks[idx];
+      if (!confirm(`Xóa Task Nhỏ "${t.title}"?`)) return;
+      proj.tasks.splice(idx, 1);
+      if (selTaskId === id) {
+        selTaskId = proj.tasks[0]?.id || null;
+      }
       saveDb(); render();
     }
     function addStep() {
