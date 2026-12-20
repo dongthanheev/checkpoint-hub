@@ -41,8 +41,14 @@
       display: flex; align-items: center; justify-content: space-between; gap: 10px;
       flex-wrap: wrap;
     }
+    .hdr-brand { min-width: 0; }
     header h1 { margin: 0; font-size: 16px; font-weight: 700; }
-    .hdr-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+    .hdr-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; max-width: 100%; }
+    @media (max-width: 640px) {
+      header { padding: max(10px, env(safe-area-inset-top)) 10px 10px; }
+      .hdr-actions { width: 100%; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+      .hdr-actions button { width: 100%; padding: 7px 6px; font-size: 12px; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    }
     button {
       border: 1px solid var(--line);
       background: #fff;
@@ -60,10 +66,10 @@
     button.ghost { background: rgba(255,255,255,0.12); color: #fff; border-color: rgba(255,255,255,0.2); }
     .layout {
       display: grid;
-      grid-template-columns: 260px 320px 1fr;
+      grid-template-columns: 290px 330px minmax(0, 1fr);
       gap: 14px;
       padding: 14px;
-      max-width: 1480px;
+      max-width: 1520px;
       margin: 0 auto;
     }
     @media (max-width: 980px) {
@@ -96,14 +102,56 @@
       gap: 6px; margin-bottom: 4px;
     }
     .item-title { font-weight: 700; font-size: 14px; line-height: 1.3; word-break: break-word; }
-    .item-actions { display: flex; gap: 4px; flex-shrink: 0; }
+    .item-actions { display: flex; gap: 6px; flex-shrink: 0; }
     button.btn-mini {
-      padding: 2px 7px; font-size: 11px; font-weight: 600;
+      padding: 3px 8px; font-size: 11px; font-weight: 600;
       border-radius: 6px; line-height: 1.4;
-      background: #f8fafc; color: var(--muted); border-color: var(--line);
+      background: #f8fafc; color: var(--muted); border: 1px solid var(--line);
     }
     button.btn-mini:hover { border-color: var(--primary); color: var(--primary); background: var(--primary-soft); }
-    button.btn-mini.danger-soft:hover { border-color: var(--danger); color: var(--danger); background: #fef2f2; }
+    button.btn-mini.danger-soft {
+      color: var(--danger); background: #fef2f2; border-color: #fecaca;
+    }
+    button.btn-mini.danger-soft:hover {
+      border-color: var(--danger); background: #fee2e2;
+    }
+    .prog-wrap {
+      margin-top: 6px; height: 5px; border-radius: 999px;
+      background: #e2e8f0; overflow: hidden;
+    }
+    .prog-bar {
+      height: 100%; border-radius: 999px; background: var(--primary);
+      transition: width 0.2s ease;
+    }
+    .prog-bar.complete { background: var(--ok); }
+    .proj-meta-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-top: 2px;
+    }
+    .filter-bar {
+      display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 10px;
+    }
+    button.filter-pill {
+      padding: 4px 9px; font-size: 11px; font-weight: 600;
+      border-radius: 999px; background: #f1f5f9; color: #334155; border: 1px solid var(--line);
+    }
+    button.filter-pill.active {
+      background: var(--primary); color: #fff; border-color: var(--primary);
+    }
+    .goal-banner {
+      background: #f8fafc; border: 1px dashed #cbd5e1;
+      border-radius: 9px; padding: 8px 11px; margin-bottom: 10px;
+      font-size: 12.5px; color: #334155; line-height: 1.45;
+    }
+    .empty-steps {
+      border: 1px dashed #cbd5e1; border-radius: 10px;
+      padding: 18px 14px; text-align: center;
+      background: #f8fafc; color: var(--muted); font-size: 13px;
+    }
+    .parent-tag {
+      display: inline-block; font-size: 11px; color: #475569;
+      background: #f1f5f9; border: 1px solid var(--line);
+      border-radius: 6px; padding: 1px 6px; margin-bottom: 4px;
+    }
     .meta { font-size: 12px; color: var(--muted); }
     .badge {
       display: inline-block; font-size: 11px; font-weight: 700;
@@ -158,15 +206,15 @@
 </head>
 <body>
   <header>
-    <div>
+    <div class="hdr-brand">
       <h1>Checkpoint Hub</h1>
       <div class="status-bar" id="syncStatus">Lưu cục bộ (chưa đồng bộ Drive)</div>
     </div>
     <div class="hdr-actions">
-      <button class="ghost" onclick="openAiModal()">Gói AI & .md</button>
+      <button class="ghost" onclick="openAiModal()">Gói AI &amp; .md</button>
       <button class="ghost" onclick="openSyncModal()">Cài đặt Drive</button>
-      <button class="primary" onclick="pushToDrive()">Đồng bộ lên Drive</button>
       <button class="ghost" onclick="pullFromDrive()">Tải từ Drive</button>
+      <button class="primary" onclick="pushToDrive()">Đồng bộ lên Drive</button>
     </div>
   </header>
 
@@ -185,6 +233,11 @@
       <div class="panel-head">
         <h2>2. Task Nhỏ</h2>
         <button onclick="addTask()">+ Thêm</button>
+      </div>
+      <div class="filter-bar" id="taskFilterBar">
+        <button type="button" class="filter-pill active" data-filter="project" onclick="setTaskFilter('project')">Theo Task Lớn</button>
+        <button type="button" class="filter-pill" data-filter="doing" onclick="setTaskFilter('doing')">Đang làm (doing)</button>
+        <button type="button" class="filter-pill" data-filter="blocked" onclick="setTaskFilter('blocked')">Bị chặn (blocked)</button>
       </div>
       <div id="taskList"></div>
     </section>
@@ -292,6 +345,7 @@
     let cfg = loadCfg();
     let selProjId = db.projects[0]?.id || null;
     let selTaskId = db.projects[0]?.tasks[0]?.id || null;
+    let taskFilter = 'project'; // 'project' | 'doing' | 'blocked'
 
     function loadDb() {
       try {
@@ -319,11 +373,18 @@
       return p ? (p.tasks.find(t => t.id === selTaskId) || null) : null;
     }
 
+    function setTaskFilter(mode) {
+      taskFilter = mode;
+      render();
+    }
+
     function render() {
       const pList = document.getElementById('projectList');
       pList.innerHTML = db.projects.map(p => {
         const total = p.tasks.length;
         const done = p.tasks.filter(t => t.status === 'done').length;
+        const pct = total > 0 ? Math.round((done / total) * 100) : 0;
+        const allDone = total > 0 && done === total;
         return `
           <div class="item ${p.id === selProjId ? 'active' : ''}" onclick="selectProject('${escAttr(p.id)}')">
             <div class="item-head">
@@ -333,24 +394,56 @@
                 <button type="button" class="btn-mini danger-soft" onclick="event.stopPropagation(); deleteProject('${escAttr(p.id)}')">Xóa</button>
               </div>
             </div>
-            <div class="meta">${done}/${total} task nhỏ xong</div>
+            <div class="proj-meta-row">
+              <span class="meta">${done}/${total} task nhỏ xong (${pct}%)</span>
+              ${allDone ? '<span class="badge done">Xong</span>' : ''}
+            </div>
+            <div class="prog-wrap"><div class="prog-bar ${allDone ? 'complete' : ''}" style="width:${pct}%"></div></div>
           </div>`;
       }).join('') || '<div class="meta">Chưa có Task Lớn nào.</div>';
 
+      // Update filter pills active state & counts
+      const doingCount = db.projects.reduce((acc, p) => acc + p.tasks.filter(t => t.status === 'doing').length, 0);
+      const blockedCount = db.projects.reduce((acc, p) => acc + p.tasks.filter(t => t.status === 'blocked').length, 0);
+      document.querySelectorAll('#taskFilterBar .filter-pill').forEach(btn => {
+        const f = btn.dataset.filter;
+        btn.classList.toggle('active', f === taskFilter);
+        if (f === 'doing') btn.textContent = `Đang làm (${doingCount})`;
+        if (f === 'blocked') btn.textContent = `Bị chặn (${blockedCount})`;
+      });
+
       const proj = getProj();
       const tList = document.getElementById('taskList');
-      if (!proj) {
-        tList.innerHTML = '<div class="meta">Hãy chọn hoặc tạo một Task Lớn.</div>';
+      let entries = [];
+      if (taskFilter === 'project') {
+        if (!proj) {
+          tList.innerHTML = '<div class="meta">Hãy chọn hoặc tạo một Task Lớn.</div>';
+        } else {
+          entries = proj.tasks.map(t => ({ p: proj, t }));
+          if (!entries.length) tList.innerHTML = '<div class="meta">Chưa có Task Nhỏ nào.</div>';
+        }
       } else {
-        tList.innerHTML = proj.tasks.map(t => {
+        db.projects.forEach(p => {
+          p.tasks.filter(t => t.status === taskFilter).forEach(t => entries.push({ p, t }));
+        });
+        if (!entries.length) {
+          const label = taskFilter === 'doing' ? 'đang làm (doing)' : 'bị chặn (blocked)';
+          tList.innerHTML = `<div class="meta">Không có task nhỏ nào ${label} trên toàn dự án.</div>`;
+        }
+      }
+
+      if (entries.length) {
+        tList.innerHTML = entries.map(({ p, t }) => {
           const d = t.steps.filter(s => s.done).length;
+          const isActive = t.id === selTaskId && p.id === selProjId;
           return `
-            <div class="item ${t.id === selTaskId ? 'active' : ''}" onclick="selectTask('${escAttr(t.id)}')">
+            <div class="item ${isActive ? 'active' : ''}" onclick="selectTask('${escAttr(t.id)}', '${escAttr(p.id)}')">
+              ${taskFilter !== 'project' ? `<div class="parent-tag">${esc(p.title)}</div>` : ''}
               <div class="item-head">
                 <div class="item-title">${esc(t.title)}</div>
                 <div class="item-actions">
-                  <button type="button" class="btn-mini" onclick="event.stopPropagation(); editTask('${escAttr(t.id)}')">Sửa</button>
-                  <button type="button" class="btn-mini danger-soft" onclick="event.stopPropagation(); deleteTask('${escAttr(t.id)}')">Xóa</button>
+                  <button type="button" class="btn-mini" onclick="event.stopPropagation(); editTask('${escAttr(t.id)}', '${escAttr(p.id)}')">Sửa</button>
+                  <button type="button" class="btn-mini danger-soft" onclick="event.stopPropagation(); deleteTask('${escAttr(t.id)}', '${escAttr(p.id)}')">Xóa</button>
                 </div>
               </div>
               <div style="margin:4px 0;">
@@ -359,7 +452,7 @@
               </div>
               <div class="meta"><b>Next:</b> ${esc(t.checkpoint?.nextAction || 'Chưa ghi')}</div>
             </div>`;
-        }).join('') || '<div class="meta">Chưa có Task Nhỏ nào.</div>';
+        }).join('');
       }
 
       const task = getTask();
@@ -370,25 +463,30 @@
       }
 
       const cp = task.checkpoint || {};
+      const parentGoal = (proj?.goal || '').trim();
+      const stepsHtml = task.steps.length
+        ? task.steps.map((s, idx) => `
+            <div class="step-card">
+              <div class="step-top">
+                <input type="checkbox" ${s.done ? 'checked' : ''} onchange="toggleStep('${escAttr(s.id)}', this.checked)" />
+                <span class="meta"><b>Step ${idx + 1}:</b></span>
+                <input type="text" value="${escAttr(s.title)}" onchange="editStepTitle('${escAttr(s.id)}', this.value)" />
+                <button type="button" class="btn-mini danger-soft" onclick="deleteStep('${escAttr(s.id)}')">Xóa</button>
+              </div>
+              <textarea class="step-result" rows="2" placeholder="Ghi kết quả / lỗi / file đầu ra của bước này..." onchange="editStepResult('${escAttr(s.id)}', this.value)">${esc(s.result || '')}</textarea>
+            </div>
+          `).join('')
+        : '<div class="empty-steps">Chưa có bước nào — bấm <b>+ Thêm Step</b> để bắt đầu.</div>';
+
       detail.innerHTML = `
+        <div class="goal-banner"><b>Mục tiêu chung (${esc(proj?.title || '')}):</b> ${parentGoal ? esc(parentGoal) : '<i>Chưa ghi mục tiêu chung</i>'}</div>
         <div class="cp-box">
           <h3>${esc(task.title)} <span class="badge ${task.status}">${task.status}</span></h3>
           <div class="cp-row"><b>Đang dừng tại:</b> ${esc(cp.stepLabel || 'Chưa ghi')}</div>
           <div class="cp-row"><b>Kết quả gần nhất:</b> ${esc(cp.lastResult || 'Chưa ghi')}</div>
           <div class="cp-row"><b>Next Action:</b> ${esc(cp.nextAction || 'Chưa ghi')}</div>
         </div>
-        <div>
-          ${task.steps.map((s, idx) => `
-            <div class="step-card">
-              <div class="step-top">
-                <input type="checkbox" ${s.done ? 'checked' : ''} onchange="toggleStep('${s.id}', this.checked)" />
-                <span class="meta"><b>Step ${idx + 1}:</b></span>
-                <input type="text" value="${escAttr(s.title)}" onchange="editStepTitle('${s.id}', this.value)" />
-              </div>
-              <textarea class="step-result" rows="2" placeholder="Ghi kết quả / lỗi / file đầu ra của bước này..." onchange="editStepResult('${s.id}', this.value)">${esc(s.result || '')}</textarea>
-            </div>
-          `).join('')}
-        </div>
+        <div>${stepsHtml}</div>
       `;
     }
 
@@ -396,9 +494,14 @@
       selProjId = id;
       const p = getProj();
       selTaskId = p?.tasks[0]?.id || null;
+      if (taskFilter !== 'project') taskFilter = 'project';
       render();
     }
-    function selectTask(id) { selTaskId = id; render(); }
+    function selectTask(id, projId) {
+      if (projId) selProjId = projId;
+      selTaskId = id;
+      render();
+    }
 
     function addProject() {
       const title = prompt('Tên Task Lớn mới:');
@@ -448,8 +551,8 @@
       selTaskId = id;
       saveDb(); render();
     }
-    function editTask(id) {
-      const proj = getProj();
+    function editTask(id, projId) {
+      const proj = projId ? (db.projects.find(p => p.id === projId) || null) : getProj();
       if (!proj) return;
       const t = proj.tasks.find(x => x.id === id);
       if (!t) return;
@@ -461,17 +564,28 @@
       t.updatedAt = new Date().toISOString();
       saveDb(); render();
     }
-    function deleteTask(id) {
-      const proj = getProj();
+    function deleteTask(id, projId) {
+      const proj = projId ? (db.projects.find(p => p.id === projId) || null) : getProj();
       if (!proj) return;
       const idx = proj.tasks.findIndex(x => x.id === id);
       if (idx === -1) return;
       const t = proj.tasks[idx];
       if (!confirm(`Xóa Task Nhỏ "${t.title}"?`)) return;
       proj.tasks.splice(idx, 1);
-      if (selTaskId === id) {
+      if (selTaskId === id && selProjId === proj.id) {
         selTaskId = proj.tasks[0]?.id || null;
       }
+      saveDb(); render();
+    }
+    function deleteStep(sid) {
+      const task = getTask();
+      if (!task) return;
+      const idx = task.steps.findIndex(x => x.id === sid);
+      if (idx === -1) return;
+      const s = task.steps[idx];
+      if (!confirm(`Xóa Step ${idx + 1}: "${s.title}"?`)) return;
+      task.steps.splice(idx, 1);
+      task.updatedAt = new Date().toISOString();
       saveDb(); render();
     }
     function addStep() {
