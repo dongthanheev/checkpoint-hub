@@ -225,6 +225,11 @@
       background: #f1f5f9; border: 1px solid var(--line);
       border-radius: 6px; padding: 1px 6px; margin-bottom: 4px;
     }
+    .dn-lines { display: flex; flex-direction: column; gap: 2px; margin-top: 2px; }
+    .dn-row { font-size: 12px; line-height: 1.35; word-break: break-word; }
+    .dn-doing { color: #1e3a8a; font-weight: 600; }
+    .dn-doing b { color: var(--primary); }
+    .dn-next { color: var(--muted); }
     .meta { font-size: 12px; color: var(--muted); }
     .badge {
       display: inline-block; font-size: 11px; font-weight: 700;
@@ -589,6 +594,13 @@
       else if (done === total) task.status = 'done';
       else task.status = 'doing';
     }
+    function getDoingAndNext(task) {
+      const pending = (task?.steps || []).filter(s => !s.done && s.status !== 'done');
+      return {
+        doing: (pending[0]?.title || '').trim() || 'TBD',
+        next: (pending[1]?.title || '').trim() || 'TBD'
+      };
+    }
     function statusLabel(st) {
       const map = {
         not_started: 'not started',
@@ -664,6 +676,7 @@
           const d = t.steps.filter(s => s.done).length;
           const tp = Math.round(getTaskProgress(t) * 100);
           const w = getTaskWeight(t);
+          const dn = getDoingAndNext(t);
           const isActive = t.id === selTaskId && p.id === selProjId;
           return `
             <div class="item ${isActive ? 'active' : ''}" onclick="selectTask('${escAttr(t.id)}', '${escAttr(p.id)}')">
@@ -684,7 +697,10 @@
                 <span class="meta">${d}/${t.steps.length} steps · <b>${tp}%</b></span>
               </div>
               <div class="prog-wrap" style="margin:4px 0 6px;"><div class="prog-bar ${tp >= 100 ? 'complete' : ''}" style="width:${tp}%"></div></div>
-              <div class="meta"><b>Next:</b> ${esc(t.checkpoint?.nextAction || 'Chưa ghi')}</div>
+              <div class="dn-lines">
+                <div class="dn-row dn-doing"><b>Doing:</b> ${esc(dn.doing)}</div>
+                <div class="dn-row dn-next"><b>Next:</b> ${esc(dn.next)}</div>
+              </div>
             </div>`;
         }).join('');
       }
@@ -711,6 +727,9 @@
       }
 
       const cp = task.checkpoint || {};
+      const dnDetail = getDoingAndNext(task);
+      const rawManualNext = (cp.nextAction || '').trim();
+      const nextDisplay = (rawManualNext && rawManualNext !== 'Tạo các step cần làm') ? rawManualNext : dnDetail.next;
       const parentGoal = (proj?.goal || '').trim();
       const stepsHtml = task.steps.length
         ? task.steps.map((s, idx) => `
@@ -730,9 +749,9 @@
         <div class="goal-banner" title="Bấm để sửa mục tiêu chung" onclick="editProjectGoal()"><b>Mục tiêu chung (${esc(proj?.title || '')}):</b> ${parentGoal ? esc(parentGoal) : '<i>Chưa ghi mục tiêu chung — bấm để thêm</i>'} ✎</div>
         <div class="cp-box">
           <h3>${esc(task.title)} <span class="badge ${escAttr(task.status || 'not_started')}">${esc(statusLabel(task.status || 'not_started'))}</span> <span class="badge weight" title="Bấm để sửa điểm trọng số" onclick="editTaskWeight('${escAttr(task.id)}', '${escAttr(proj?.id || '')}')">w:${getTaskWeight(task)}</span> <span class="meta">${Math.round(getTaskProgress(task) * 100)}%</span></h3>
-          <div class="cp-row"><b>Đang dừng tại:</b> ${esc(cp.stepLabel || 'Chưa ghi')}</div>
+          <div class="cp-row dn-doing"><b>Doing:</b> ${esc(dnDetail.doing)}</div>
           <div class="cp-row"><b>Kết quả gần nhất:</b> ${esc(cp.lastResult || 'Chưa ghi')}</div>
-          <div class="cp-row"><b>Next Action:</b> ${esc(cp.nextAction || 'Chưa ghi')}</div>
+          <div class="cp-row dn-next"><b>Next:</b> ${esc(nextDisplay)}</div>
         </div>
         <div>${stepsHtml}</div>
       `;
@@ -891,7 +910,7 @@
       const id = 't_' + Date.now();
       proj.tasks.push({
         id, title: title.trim(), status: 'not_started', weight, updatedAt: new Date().toISOString(),
-        checkpoint: { stepLabel: 'Chưa bắt đầu', lastResult: '', nextAction: 'Tạo các step cần làm' },
+        checkpoint: { stepLabel: '', lastResult: '', nextAction: '' },
         steps: []
       });
       selTaskId = id;
@@ -976,8 +995,14 @@
       }
     }
     function editStepTitle(sid, val) {
-      const s = getTask()?.steps.find(x => x.id === sid);
-      if (s) { s.title = val; saveDb(); }
+      const t = getTask();
+      const s = t?.steps.find(x => x.id === sid);
+      if (s) {
+        s.title = val;
+        t.updatedAt = new Date().toISOString();
+        saveDb();
+        render();
+      }
     }
     function editStepResult(sid, val) {
       const s = getTask()?.steps.find(x => x.id === sid);
