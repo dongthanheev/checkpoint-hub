@@ -1,7 +1,7 @@
 {
-  "name": "Checkpoint Hub — Quản lý Task 3 Tầng",
+  "name": "Checkpoint Hub — 3-Tier Task Manager",
   "short_name": "Checkpoint Hub",
-  "description": "Quản lý công việc 3 tầng và lưu điểm dừng đồng bộ Google Drive.",
+  "description": "3-tier task management and checkpoint tracking synced with Google Drive.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

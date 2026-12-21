@@ -39,7 +39,7 @@ function getUpdatedAt_(data, file) {
 function doGet(e) {
   const params = (e && e.parameter) ? e.parameter : {};
   if (params.token !== SECRET_TOKEN) {
-    return jsonOut_({ ok: false, error: 'Sai token xác thực' });
+    return jsonOut_({ ok: false, error: 'Invalid authentication token' });
   }
 
   const folder = getOrCreateFolder_();
@@ -61,14 +61,14 @@ function doPost(e) {
     const raw = (e && e.postData && e.postData.contents) ? e.postData.contents : '{}';
     body = JSON.parse(raw);
   } catch (err) {
-    return jsonOut_({ ok: false, error: 'Payload JSON không hợp lệ' });
+    return jsonOut_({ ok: false, error: 'Invalid JSON payload' });
   }
 
   if (body.token !== SECRET_TOKEN) {
-    return jsonOut_({ ok: false, error: 'Sai token xác thực' });
+    return jsonOut_({ ok: false, error: 'Invalid authentication token' });
   }
   if (!body.data || typeof body.data !== 'object') {
-    return jsonOut_({ ok: false, error: 'Thiếu trường data' });
+    return jsonOut_({ ok: false, error: 'Missing data field' });
   }
 
   const lock = LockService.getScriptLock();
@@ -88,7 +88,7 @@ function doPost(e) {
           ok: false,
           conflict: true,
           serverUpdatedAt: serverUpdatedAt,
-          error: 'Xung đột dữ liệu: trên Drive có bản mới hơn.'
+          error: 'Data conflict: a newer version exists on Drive.'
         });
       }
     }

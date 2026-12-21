@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="vi">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover" />
@@ -12,7 +12,7 @@
   <link rel="icon" type="image/svg+xml" href="./icon.svg" />
   <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
   <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png" />
-  <title>Checkpoint Hub — Quản lý Task 3 Tầng</title>
+  <title>Checkpoint Hub — 3-Tier Task Manager</title>
   <style>
     :root {
       --bg: #f4f6f9;
@@ -290,71 +290,71 @@
   <header>
     <div class="hdr-brand">
       <h1>Checkpoint Hub</h1>
-      <div class="status-bar"><span class="status-dot" id="syncDot"></span><span id="syncStatus">Lưu cục bộ</span></div>
+      <div class="status-bar"><span class="status-dot" id="syncDot"></span><span id="syncStatus">Saved locally</span></div>
     </div>
     <div class="hdr-actions hdr-actions-desktop">
-      <button class="ghost" onclick="openAiModal()">Gói AI &amp; .md</button>
-      <button class="ghost" onclick="openSyncModal()">Cài đặt Drive</button>
-      <button class="ghost" onclick="pullFromDrive()">Tải từ Drive</button>
-      <button class="primary" onclick="pushToDrive()">Đồng bộ lên Drive</button>
+      <button class="ghost" onclick="openAiModal()">AI Pack &amp; .md</button>
+      <button class="ghost" onclick="openSyncModal()">Drive Settings</button>
+      <button class="ghost" onclick="pullFromDrive()">Pull from Drive</button>
+      <button class="primary" onclick="pushToDrive()">Sync to Drive</button>
     </div>
     <div class="hdr-actions-mobile">
-      <button type="button" class="primary btn-sync-m" onclick="pushToDrive()">Đồng bộ</button>
+      <button type="button" class="primary btn-sync-m" onclick="pushToDrive()">Sync</button>
       <button type="button" class="ghost btn-more-m" aria-label="Menu" onclick="toggleHdrMenu(event)">⋮</button>
       <div class="hdr-menu" id="hdrMenu">
-        <button type="button" onclick="closeHdrMenu(); pullFromDrive()">Tải từ Drive</button>
-        <button type="button" onclick="closeHdrMenu(); openAiModal()">Gói AI &amp; .md</button>
-        <button type="button" onclick="closeHdrMenu(); openSyncModal()">Cài đặt Drive</button>
+        <button type="button" onclick="closeHdrMenu(); pullFromDrive()">Pull from Drive</button>
+        <button type="button" onclick="closeHdrMenu(); openAiModal()">AI Pack &amp; .md</button>
+        <button type="button" onclick="closeHdrMenu(); openSyncModal()">Drive Settings</button>
       </div>
     </div>
   </header>
 
   <nav class="mobile-tabs" id="mobileTabs">
-    <button type="button" class="mobile-tab active" data-tab="projects" onclick="switchMobileTab('projects')">1. Task Lớn</button>
-    <button type="button" class="mobile-tab" data-tab="tasks" onclick="switchMobileTab('tasks')">2. Task Nhỏ</button>
-    <button type="button" class="mobile-tab" data-tab="detail" onclick="switchMobileTab('detail')">3. Chi tiết</button>
+    <button type="button" class="mobile-tab active" data-tab="projects" onclick="switchMobileTab('projects')">1. Projects</button>
+    <button type="button" class="mobile-tab" data-tab="tasks" onclick="switchMobileTab('tasks')">2. Tasks</button>
+    <button type="button" class="mobile-tab" data-tab="detail" onclick="switchMobileTab('detail')">3. Details</button>
   </nav>
 
   <div class="conflict-banner" id="conflictBanner" role="alert">
-    <span id="conflictMsg">Phát hiện xung đột: trên Drive có bản mới hơn, máy này cũng có thay đổi chưa đồng bộ.</span>
+    <span id="conflictMsg">Conflict detected: a newer version exists on Drive, and this device also has unsynced changes.</span>
     <div class="conflict-actions">
-      <button type="button" class="primary" onclick="resolveConflictPull()">Tải bản mới từ Drive (bỏ sửa cục bộ)</button>
-      <button type="button" class="danger" onclick="resolveConflictForcePush()">Giữ bản máy này &amp; Ghi đè Drive</button>
+      <button type="button" class="primary" onclick="resolveConflictPull()">Pull latest from Drive (discard local edits)</button>
+      <button type="button" class="danger" onclick="resolveConflictForcePush()">Keep local &amp; overwrite Drive</button>
     </div>
   </div>
 
   <main class="layout" id="mainLayout">
-    <!-- Cột 1: Task Lớn -->
+    <!-- Column 1: Projects -->
     <section class="panel mobile-active" id="panelProjects">
       <div class="panel-head">
-        <h2>1. Task Lớn</h2>
-        <button onclick="addProject()">+ Thêm</button>
+        <h2>1. Projects</h2>
+        <button onclick="addProject()">+ Add</button>
       </div>
       <div id="projectList"></div>
     </section>
 
-    <!-- Cột 2: Task Nhỏ -->
+    <!-- Column 2: Tasks -->
     <section class="panel" id="panelTasks">
       <div class="panel-head">
-        <h2>2. Task Nhỏ</h2>
-        <button onclick="addTask()">+ Thêm</button>
+        <h2>2. Tasks</h2>
+        <button onclick="addTask()">+ Add</button>
       </div>
       <div class="mobile-proj-banner" id="mobileProjBanner"></div>
       <div class="filter-bar" id="taskFilterBar">
-        <button type="button" class="filter-pill active" data-filter="project" onclick="setTaskFilter('project')">Theo Task Lớn</button>
-        <button type="button" class="filter-pill" data-filter="doing" onclick="setTaskFilter('doing')">Đang làm (doing)</button>
-        <button type="button" class="filter-pill" data-filter="blocked" onclick="setTaskFilter('blocked')">Bị chặn (blocked)</button>
+        <button type="button" class="filter-pill active" data-filter="project" onclick="setTaskFilter('project')">By Project</button>
+        <button type="button" class="filter-pill" data-filter="doing" onclick="setTaskFilter('doing')">Doing</button>
+        <button type="button" class="filter-pill" data-filter="blocked" onclick="setTaskFilter('blocked')">Blocked</button>
       </div>
       <div id="taskList"></div>
     </section>
 
-    <!-- Cột 3: Chi tiết Step & Checkpoint -->
+    <!-- Column 3: Step Details & Checkpoint -->
     <section class="panel" id="panelDetail">
       <div class="panel-head">
-        <h2 id="detailHeader">3. Chi tiết & Các bước</h2>
+        <h2 id="detailHeader">3. Details &amp; Steps</h2>
         <div class="detail-actions-desktop" style="display:flex; gap:6px; flex-wrap:wrap;">
-          <button class="warn" onclick="openCheckpointModal()">Lưu điểm dừng</button>
-          <button class="ok" onclick="addStep()">+ Thêm Step</button>
+          <button class="warn" onclick="openCheckpointModal()">Save Checkpoint</button>
+          <button class="ok" onclick="addStep()">+ Add Step</button>
         </div>
       </div>
       <div id="taskDetail"></div>
@@ -362,85 +362,85 @@
   </main>
 
   <div class="mobile-detail-bar" id="mobileDetailBar" style="display:none;">
-    <button type="button" class="warn" onclick="openCheckpointModal()">Lưu điểm dừng</button>
-    <button type="button" class="ok" onclick="addStep()">+ Thêm Step</button>
+    <button type="button" class="warn" onclick="openCheckpointModal()">Save Checkpoint</button>
+    <button type="button" class="ok" onclick="addStep()">+ Add Step</button>
   </div>
 
-  <!-- Modal Sửa / Xóa nhanh (Mobile) -->
+  <!-- Quick Edit / Delete Modal (Mobile) -->
   <div class="modal-bg" id="itemEditModal">
     <div class="modal">
-      <h3 id="itemEditTitleHeading">Chỉnh sửa</h3>
-      <label id="itemEditNameLabel">Tên</label>
+      <h3 id="itemEditTitleHeading">Edit</h3>
+      <label id="itemEditNameLabel">Name</label>
       <input type="text" id="editItemTitle" />
       <div id="editItemGoalWrap">
-        <label>Mục tiêu chung (có thể bỏ trống)</label>
-        <textarea id="editItemGoal" rows="3" placeholder="Mục tiêu chung của Task Lớn..."></textarea>
+        <label>Overall Goal (optional)</label>
+        <textarea id="editItemGoal" rows="3" placeholder="Overall goal of this project..."></textarea>
       </div>
       <div id="editItemWeightWrap" style="display:none;">
-        <label>Điểm trọng số (lớn hơn 0)</label>
+        <label>Weight (greater than 0)</label>
         <input type="number" id="editItemWeight" min="0.1" step="any" />
       </div>
       <div class="modal-footer-split">
-        <button type="button" class="danger" onclick="deleteItemFromModal()">Xóa</button>
+        <button type="button" class="danger" onclick="deleteItemFromModal()">Delete</button>
         <div style="display:flex; gap:8px;">
-          <button type="button" onclick="closeModal('itemEditModal')">Hủy</button>
-          <button type="button" class="primary" onclick="saveItemFromModal()">Lưu thay đổi</button>
+          <button type="button" onclick="closeModal('itemEditModal')">Cancel</button>
+          <button type="button" class="primary" onclick="saveItemFromModal()">Save Changes</button>
         </div>
       </div>
     </div>
   </div>
 
-  <!-- Modal Checkpoint -->
+  <!-- Checkpoint Modal -->
   <div class="modal-bg" id="cpModal">
     <div class="modal">
-      <h3>Đóng băng ngữ cảnh (Checkpoint)</h3>
-      <label>Trạng thái task</label>
+      <h3>Freeze Context (Checkpoint)</h3>
+      <label>Task status</label>
       <select id="cpStatus">
-        <option value="not_started">Chưa bắt đầu (not_started)</option>
-        <option value="doing">Đang làm (doing)</option>
-        <option value="paused">Tạm dừng (paused)</option>
-        <option value="blocked">Đang chờ / Bị chặn (blocked)</option>
-        <option value="done">Hoàn thành (done)</option>
+        <option value="not_started">Not started (not_started)</option>
+        <option value="doing">Doing (doing)</option>
+        <option value="paused">Paused (paused)</option>
+        <option value="blocked">Waiting / Blocked (blocked)</option>
+        <option value="done">Done (done)</option>
       </select>
-      <label>Đang dừng ở Step nào?</label>
-      <input type="text" id="cpStep" placeholder="Ví dụ: Step 5/10 - Kiểm tra kết quả..." />
-      <label>Kết quả gần nhất / Vướng mắc</label>
-      <textarea id="cpResult" rows="3" placeholder="Vừa làm ra số liệu gì, đang kẹt ở đâu..."></textarea>
-      <label>Quay lại làm gì đầu tiên? (Next Action)</label>
-      <textarea id="cpNext" rows="2" placeholder="Viết hành động cụ thể bắt đầu bằng động từ..."></textarea>
+      <label>Which step did you stop at?</label>
+      <input type="text" id="cpStep" placeholder="e.g., Step 5/10 - Verify results..." />
+      <label>Latest result / Blocker</label>
+      <textarea id="cpResult" rows="3" placeholder="What output or data did you just produce, or where are you stuck..."></textarea>
+      <label>What to do first when resuming? (Next Action)</label>
+      <textarea id="cpNext" rows="2" placeholder="Write a concrete action starting with a verb..."></textarea>
       <div class="modal-actions">
-        <button onclick="closeModal('cpModal')">Hủy</button>
-        <button class="primary" onclick="saveCheckpoint()">Lưu Checkpoint</button>
+        <button onclick="closeModal('cpModal')">Cancel</button>
+        <button class="primary" onclick="saveCheckpoint()">Save Checkpoint</button>
       </div>
     </div>
   </div>
 
-  <!-- Modal Đồng bộ Google Drive -->
+  <!-- Google Drive Sync Modal -->
   <div class="modal-bg" id="syncModal">
     <div class="modal">
-      <h3>Kết nối Google Apps Script (Drive)</h3>
+      <h3>Connect Google Apps Script (Drive)</h3>
       <label>Web app URL (link .../exec)</label>
       <input type="text" id="cfgUrl" placeholder="https://script.google.com/macros/s/.../exec" />
-      <label>SECRET_TOKEN (mã bí mật bạn đặt trong Code.gs)</label>
-      <input type="password" id="cfgToken" placeholder="Nhập SECRET_TOKEN" />
+      <label>SECRET_TOKEN (secret key configured in Code.gs)</label>
+      <input type="password" id="cfgToken" placeholder="Enter SECRET_TOKEN" />
       <label class="checkbox-row">
         <input type="checkbox" id="cfgAutoSync" />
-        <span>Tự động đồng bộ (Auto-sync khi sửa &amp; khi mở lại tab)</span>
+        <span>Auto-sync (sync on edit &amp; when returning to tab)</span>
       </label>
       <div class="modal-actions">
-        <button onclick="closeModal('syncModal')">Đóng</button>
-        <button class="primary" onclick="saveSyncConfig()">Lưu cấu hình</button>
+        <button onclick="closeModal('syncModal')">Close</button>
+        <button class="primary" onclick="saveSyncConfig()">Save Settings</button>
       </div>
     </div>
   </div>
 
-  <!-- Modal Gói AI -->
+  <!-- AI Context Pack Modal -->
   <div class="modal-bg" id="aiModal">
     <div class="modal">
-      <h3>Gói ngữ cảnh cho AI đọc</h3>
+      <h3>AI Context Pack</h3>
       <pre class="ai-box" id="aiText"></pre>
       <div class="modal-actions">
-        <button onclick="closeModal('aiModal')">Đóng</button>
+        <button onclick="closeModal('aiModal')">Close</button>
         <button class="primary" onclick="copyAiText()">Copy Prompt</button>
       </div>
     </div>
@@ -459,25 +459,25 @@
       projects: [
         {
           id: 'p1',
-          title: 'Dự án mẫu A',
-          goal: 'Hoàn thiện và kiểm tra đầu ra cuối cùng',
-          constraints: 'Ưu tiên luồng đơn giản, dễ quay lại sau khi gián đoạn',
+          title: 'Sample Project A',
+          goal: 'Finalize and verify the final deliverable',
+          constraints: 'Keep workflow simple and easy to resume after interruptions',
           tasks: [
             {
               id: 't1',
-              title: 'Nhánh 1: Xử lý phần cốt lõi',
+              title: 'Track 1: Build core module',
               status: 'doing',
               weight: 10,
               updatedAt: new Date().toISOString(),
               checkpoint: {
-                stepLabel: 'Step 2/3 - Đang kiểm tra kết quả',
-                lastResult: 'Đã hoàn tất bước 1, chưa có lỗi.',
-                nextAction: 'Mở bước 2 và ghi lại số liệu đo được.'
+                stepLabel: 'Step 2/3 - Verifying results',
+                lastResult: 'Step 1 completed with no errors.',
+                nextAction: 'Open step 2 and record measured values.'
               },
               steps: [
-                { id: 's1', title: 'Chuẩn bị dữ liệu đầu vào', done: true, result: 'Xong, đủ file nguồn.' },
-                { id: 's2', title: 'Chạy thử và kiểm tra kết quả', done: false, result: '' },
-                { id: 's3', title: 'Chốt kết quả & bàn giao', done: false, result: '' }
+                { id: 's1', title: 'Prepare input data', done: true, result: 'Done, all source files ready.' },
+                { id: 's2', title: 'Run test and verify results', done: false, result: '' },
+                { id: 's3', title: 'Finalize output & hand off', done: false, result: '' }
               ]
             }
           ]
@@ -536,7 +536,7 @@
       if (!fromRemote) {
         db.updatedAt = new Date().toISOString();
         isDirty = true;
-        setStatus('Chưa đồng bộ (có thay đổi mới)', 'busy');
+        setStatus('Unsynced (new changes)', 'busy');
         scheduleAutoPush();
       }
       localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
@@ -630,20 +630,20 @@
             <div class="item-head">
               <div class="item-title" title="${escAttr(p.goal || '')}">${esc(p.title)}</div>
               <div class="item-actions actions-desktop">
-                <button type="button" class="btn-mini" onclick="event.stopPropagation(); editProject('${escAttr(p.id)}')">Sửa</button>
-                <button type="button" class="btn-mini danger-soft" onclick="event.stopPropagation(); deleteProject('${escAttr(p.id)}')">Xóa</button>
+                <button type="button" class="btn-mini" onclick="event.stopPropagation(); editProject('${escAttr(p.id)}')">Edit</button>
+                <button type="button" class="btn-mini danger-soft" onclick="event.stopPropagation(); deleteProject('${escAttr(p.id)}')">Delete</button>
               </div>
               <div class="item-actions actions-mobile">
-                <button type="button" class="btn-mini" aria-label="Sửa/Xóa" onclick="event.stopPropagation(); openItemEditModal('project', '${escAttr(p.id)}')">⋯</button>
+                <button type="button" class="btn-mini" aria-label="Edit/Delete" onclick="event.stopPropagation(); openItemEditModal('project', '${escAttr(p.id)}')">⋯</button>
               </div>
             </div>
             <div class="proj-meta-row">
-              <span class="meta">${pg.doneTasks}/${pg.totalTasks} task xong · <b>${pg.pct}%</b></span>
-              ${pg.allDone ? '<span class="badge done">Xong</span>' : ''}
+              <span class="meta">${pg.doneTasks}/${pg.totalTasks} tasks done · <b>${pg.pct}%</b></span>
+              ${pg.allDone ? '<span class="badge done">Done</span>' : ''}
             </div>
             <div class="prog-wrap"><div class="prog-bar ${pg.allDone ? 'complete' : ''}" style="width:${pg.pct}%"></div></div>
           </div>`;
-      }).join('') || '<div class="meta">Chưa có Task Lớn nào.</div>';
+      }).join('') || '<div class="meta">No projects yet.</div>';
 
       // Update filter pills active state & counts
       const doingCount = db.projects.reduce((acc, p) => acc + p.tasks.filter(t => t.status === 'doing').length, 0);
@@ -651,8 +651,8 @@
       document.querySelectorAll('#taskFilterBar .filter-pill').forEach(btn => {
         const f = btn.dataset.filter;
         btn.classList.toggle('active', f === taskFilter);
-        if (f === 'doing') btn.textContent = `Đang làm (${doingCount})`;
-        if (f === 'blocked') btn.textContent = `Bị chặn (${blockedCount})`;
+        if (f === 'doing') btn.textContent = `Doing (${doingCount})`;
+        if (f === 'blocked') btn.textContent = `Blocked (${blockedCount})`;
       });
 
       const proj = getProj();
@@ -660,18 +660,18 @@
       let entries = [];
       if (taskFilter === 'project') {
         if (!proj) {
-          tList.innerHTML = '<div class="meta">Hãy chọn hoặc tạo một Task Lớn.</div>';
+          tList.innerHTML = '<div class="meta">Select or create a project.</div>';
         } else {
           entries = proj.tasks.map(t => ({ p: proj, t }));
-          if (!entries.length) tList.innerHTML = '<div class="meta">Chưa có Task Nhỏ nào.</div>';
+          if (!entries.length) tList.innerHTML = '<div class="meta">No tasks yet.</div>';
         }
       } else {
         db.projects.forEach(p => {
           p.tasks.filter(t => t.status === taskFilter).forEach(t => entries.push({ p, t }));
         });
         if (!entries.length) {
-          const label = taskFilter === 'doing' ? 'đang làm (doing)' : 'bị chặn (blocked)';
-          tList.innerHTML = `<div class="meta">Không có task nhỏ nào ${label} trên toàn dự án.</div>`;
+          const label = taskFilter === 'doing' ? 'in progress (doing)' : 'blocked';
+          tList.innerHTML = `<div class="meta">No ${label} tasks across all projects.</div>`;
         }
       }
 
@@ -688,16 +688,16 @@
               <div class="item-head">
                 <div class="item-title">${esc(t.title)}</div>
                 <div class="item-actions actions-desktop">
-                  <button type="button" class="btn-mini" onclick="event.stopPropagation(); editTask('${escAttr(t.id)}', '${escAttr(p.id)}')">Sửa</button>
-                  <button type="button" class="btn-mini danger-soft" onclick="event.stopPropagation(); deleteTask('${escAttr(t.id)}', '${escAttr(p.id)}')">Xóa</button>
+                  <button type="button" class="btn-mini" onclick="event.stopPropagation(); editTask('${escAttr(t.id)}', '${escAttr(p.id)}')">Edit</button>
+                  <button type="button" class="btn-mini danger-soft" onclick="event.stopPropagation(); deleteTask('${escAttr(t.id)}', '${escAttr(p.id)}')">Delete</button>
                 </div>
                 <div class="item-actions actions-mobile">
-                  <button type="button" class="btn-mini" aria-label="Sửa/Xóa" onclick="event.stopPropagation(); openItemEditModal('task', '${escAttr(t.id)}', '${escAttr(p.id)}')">⋯</button>
+                  <button type="button" class="btn-mini" aria-label="Edit/Delete" onclick="event.stopPropagation(); openItemEditModal('task', '${escAttr(t.id)}', '${escAttr(p.id)}')">⋯</button>
                 </div>
               </div>
               <div style="margin:4px 0; display:flex; flex-wrap:wrap; align-items:center; gap:4px;">
                 <span class="badge ${escAttr(t.status || 'not_started')}">${esc(statusLabel(t.status || 'not_started'))}</span>
-                <span class="badge weight" title="Bấm để sửa điểm trọng số" onclick="event.stopPropagation(); editTaskWeight('${escAttr(t.id)}', '${escAttr(p.id)}')">w:${w}</span>
+                <span class="badge weight" title="Click to edit weight" onclick="event.stopPropagation(); editTaskWeight('${escAttr(t.id)}', '${escAttr(p.id)}')">w:${w}</span>
                 <span class="meta">${d}/${t.steps.length} steps · <b>${tp}%</b></span>
               </div>
               <div class="prog-wrap" style="margin:4px 0 6px;"><div class="prog-bar ${tp >= 100 ? 'complete' : ''}" style="width:${tp}%"></div></div>
@@ -713,10 +713,10 @@
       const banner = document.getElementById('mobileProjBanner');
       if (banner) {
         if (taskFilter === 'project' && proj) {
-          banner.textContent = `Task Lớn: ${proj.title}`;
+          banner.textContent = `Project: ${proj.title}`;
           banner.style.display = '';
         } else if (taskFilter !== 'project') {
-          banner.textContent = taskFilter === 'doing' ? 'Bộ lọc: Đang làm (toàn dự án)' : 'Bộ lọc: Bị chặn (toàn dự án)';
+          banner.textContent = taskFilter === 'doing' ? 'Filter: Doing (all projects)' : 'Filter: Blocked (all projects)';
           banner.style.display = '';
         } else {
           banner.style.display = 'none';
@@ -726,7 +726,7 @@
       const task = getTask();
       const detail = document.getElementById('taskDetail');
       if (!task) {
-        detail.innerHTML = '<div class="meta">Chọn một Task Nhỏ ở cột giữa để xem chi tiết.</div>';
+        detail.innerHTML = '<div class="meta">Select a task in the middle column to view details.</div>';
         applyMobileTabUI();
         return;
       }
@@ -734,7 +734,7 @@
       const cp = task.checkpoint || {};
       const dnDetail = getDoingAndNext(task);
       const rawManualNext = (cp.nextAction || '').trim();
-      const nextDisplay = (rawManualNext && rawManualNext !== 'Tạo các step cần làm') ? rawManualNext : dnDetail.next;
+      const nextDisplay = (rawManualNext && rawManualNext !== 'Create required steps' && rawManualNext !== 'Tạo các step cần làm') ? rawManualNext : dnDetail.next;
       const parentGoal = (proj?.goal || '').trim();
       const stepsHtml = task.steps.length
         ? task.steps.map((s, idx) => `
@@ -743,20 +743,20 @@
                 <input type="checkbox" ${s.done ? 'checked' : ''} onchange="toggleStep('${escAttr(s.id)}', this.checked)" />
                 <span class="meta"><b>Step ${idx + 1}:</b></span>
                 <input type="text" value="${escAttr(s.title)}" onchange="editStepTitle('${escAttr(s.id)}', this.value)" />
-                <button type="button" class="btn-mini danger-soft" onclick="deleteStep('${escAttr(s.id)}')">Xóa</button>
+                <button type="button" class="btn-mini danger-soft" onclick="deleteStep('${escAttr(s.id)}')">Delete</button>
               </div>
-              <textarea class="step-result" rows="2" placeholder="Ghi kết quả / lỗi / file đầu ra của bước này..." onchange="editStepResult('${escAttr(s.id)}', this.value)">${esc(s.result || '')}</textarea>
+              <textarea class="step-result" rows="2" placeholder="Record result / error / output file for this step..." onchange="editStepResult('${escAttr(s.id)}', this.value)">${esc(s.result || '')}</textarea>
             </div>
           `).join('')
-        : '<div class="empty-steps">Chưa có bước nào — bấm <b>+ Thêm Step</b> để bắt đầu.</div>';
+        : '<div class="empty-steps">No steps yet — click <b>+ Add Step</b> to get started.</div>';
 
       detail.innerHTML = `
-        <div class="goal-banner" title="Bấm để sửa mục tiêu chung" onclick="editProjectGoal()"><b>Mục tiêu chung (${esc(proj?.title || '')}):</b> ${parentGoal ? esc(parentGoal) : '<i>Chưa ghi mục tiêu chung — bấm để thêm</i>'} ✎</div>
+        <div class="goal-banner" title="Click to edit overall goal" onclick="editProjectGoal()"><b>Overall Goal (${esc(proj?.title || '')}):</b> ${parentGoal ? esc(parentGoal) : '<i>No goal set — click to add</i>'} ✎</div>
         <div class="cp-box">
-          <h3>${esc(task.title)} <span class="badge ${escAttr(task.status || 'not_started')}">${esc(statusLabel(task.status || 'not_started'))}</span> <span class="badge weight" title="Bấm để sửa điểm trọng số" onclick="editTaskWeight('${escAttr(task.id)}', '${escAttr(proj?.id || '')}')">w:${getTaskWeight(task)}</span> <span class="meta">${Math.round(getTaskProgress(task) * 100)}%</span></h3>
+          <h3>${esc(task.title)} <span class="badge ${escAttr(task.status || 'not_started')}">${esc(statusLabel(task.status || 'not_started'))}</span> <span class="badge weight" title="Click to edit weight" onclick="editTaskWeight('${escAttr(task.id)}', '${escAttr(proj?.id || '')}')">w:${getTaskWeight(task)}</span> <span class="meta">${Math.round(getTaskProgress(task) * 100)}%</span></h3>
           <div class="cp-row dn-done"><b>Done:</b> ${esc(dnDetail.done)}</div>
           <div class="cp-row dn-doing"><b>Doing:</b> ${esc(dnDetail.doing)}</div>
-          <div class="cp-row"><b>Kết quả gần nhất:</b> ${esc(cp.lastResult || 'Chưa ghi')}</div>
+          <div class="cp-row"><b>Latest Result:</b> ${esc(cp.lastResult || 'Not recorded')}</div>
           <div class="cp-row dn-next"><b>Next:</b> ${esc(nextDisplay)}</div>
         </div>
         <div>${stepsHtml}</div>
@@ -794,7 +794,7 @@
     function editProjectGoal() {
       const p = getProj();
       if (!p) return;
-      const g = prompt(`Mục tiêu chung của "${p.title}":`, p.goal || '');
+      const g = prompt(`Overall goal for "${p.title}":`, p.goal || '');
       if (g === null) return;
       p.goal = g.trim();
       saveDb(); render();
@@ -806,8 +806,8 @@
       if (kind === 'project') {
         const p = db.projects.find(x => x.id === id);
         if (!p) return;
-        document.getElementById('itemEditTitleHeading').textContent = 'Sửa Task Lớn';
-        document.getElementById('itemEditNameLabel').textContent = 'Tên Task Lớn';
+        document.getElementById('itemEditTitleHeading').textContent = 'Edit Project';
+        document.getElementById('itemEditNameLabel').textContent = 'Project Name';
         document.getElementById('editItemTitle').value = p.title || '';
         document.getElementById('editItemGoal').value = p.goal || '';
         goalWrap.style.display = '';
@@ -816,8 +816,8 @@
         const proj = projId ? (db.projects.find(p => p.id === projId) || null) : getProj();
         const t = proj?.tasks.find(x => x.id === id);
         if (!t) return;
-        document.getElementById('itemEditTitleHeading').textContent = 'Sửa Task Nhỏ';
-        document.getElementById('itemEditNameLabel').textContent = 'Tên Task Nhỏ';
+        document.getElementById('itemEditTitleHeading').textContent = 'Edit Task';
+        document.getElementById('itemEditNameLabel').textContent = 'Task Name';
         document.getElementById('editItemTitle').value = t.title || '';
         document.getElementById('editItemWeight').value = String(getTaskWeight(t));
         goalWrap.style.display = 'none';
@@ -828,7 +828,7 @@
     function saveItemFromModal() {
       if (!editModalCtx) return;
       const title = document.getElementById('editItemTitle').value.trim();
-      if (!title) return alert('Tên không được để trống.');
+      if (!title) return alert('Name cannot be empty.');
       if (editModalCtx.kind === 'project') {
         const p = db.projects.find(x => x.id === editModalCtx.id);
         if (p) {
@@ -840,7 +840,7 @@
         const t = proj?.tasks.find(x => x.id === editModalCtx.id);
         if (t) {
           const wNum = Number(document.getElementById('editItemWeight').value);
-          if (!Number.isFinite(wNum) || wNum <= 0) return alert('Điểm trọng số phải là số lớn hơn 0.');
+          if (!Number.isFinite(wNum) || wNum <= 0) return alert('Weight must be a number greater than 0.');
           t.title = title;
           t.weight = wNum;
           t.updatedAt = new Date().toISOString();
@@ -872,9 +872,9 @@
     }
 
     function addProject() {
-      const title = prompt('Tên Task Lớn mới:');
+      const title = prompt('New project name:');
       if (!title) return;
-      const goal = prompt('Mục tiêu chung (có thể bỏ trống):') || '';
+      const goal = prompt('Overall goal (optional):') || '';
       const id = 'p_' + Date.now();
       db.projects.push({ id, title, goal, constraints: '', tasks: [] });
       selProjId = id; selTaskId = null;
@@ -883,11 +883,11 @@
     function editProject(id) {
       const p = db.projects.find(x => x.id === id);
       if (!p) return;
-      const title = prompt('Sửa tên Task Lớn:', p.title);
+      const title = prompt('Edit project name:', p.title);
       if (title === null) return;
       const trimmedTitle = title.trim();
-      if (!trimmedTitle) return alert('Tên Task Lớn không được để trống.');
-      const goal = prompt('Sửa mục tiêu chung (có thể bỏ trống):', p.goal || '');
+      if (!trimmedTitle) return alert('Project name cannot be empty.');
+      const goal = prompt('Edit overall goal (optional):', p.goal || '');
       p.title = trimmedTitle;
       if (goal !== null) p.goal = goal.trim();
       saveDb(); render();
@@ -897,7 +897,7 @@
       if (idx === -1) return;
       const p = db.projects[idx];
       const count = Array.isArray(p.tasks) ? p.tasks.length : 0;
-      if (!confirm(`Xóa Task Lớn "${p.title}"${count ? ` và ${count} task nhỏ bên trong` : ''}?`)) return;
+      if (!confirm(`Delete project "${p.title}"${count ? ` and ${count} task(s) inside` : ''}?`)) return;
       db.projects.splice(idx, 1);
       if (selProjId === id) {
         selProjId = db.projects[0]?.id || null;
@@ -907,10 +907,10 @@
     }
     function addTask() {
       const proj = getProj();
-      if (!proj) return alert('Hãy tạo/chọn Task Lớn trước.');
-      const title = prompt('Tên Task Nhỏ mới:');
+      if (!proj) return alert('Please create or select a project first.');
+      const title = prompt('New task name:');
       if (!title || !title.trim()) return;
-      const wRaw = prompt('Điểm trọng số của Task Nhỏ (mặc định 10):', '10');
+      const wRaw = prompt('Task weight (default 10):', '10');
       const wNum = Number(wRaw);
       const weight = (wRaw !== null && Number.isFinite(wNum) && wNum > 0) ? wNum : 10;
       const id = 't_' + Date.now();
@@ -927,12 +927,12 @@
       if (!proj) return;
       const t = proj.tasks.find(x => x.id === id);
       if (!t) return;
-      const title = prompt('Sửa tên Task Nhỏ:', t.title);
+      const title = prompt('Edit task name:', t.title);
       if (title === null) return;
       const trimmed = title.trim();
-      if (!trimmed) return alert('Tên Task Nhỏ không được để trống.');
+      if (!trimmed) return alert('Task name cannot be empty.');
       const curW = getTaskWeight(t);
-      const wRaw = prompt('Điểm trọng số của Task Nhỏ (lớn hơn 0):', String(curW));
+      const wRaw = prompt('Task weight (greater than 0):', String(curW));
       if (wRaw !== null) {
         const wNum = Number(wRaw);
         if (Number.isFinite(wNum) && wNum > 0) t.weight = wNum;
@@ -947,10 +947,10 @@
       const t = proj.tasks.find(x => x.id === id);
       if (!t) return;
       const curW = getTaskWeight(t);
-      const wRaw = prompt(`Điểm trọng số của "${t.title}" (lớn hơn 0):`, String(curW));
+      const wRaw = prompt(`Weight for "${t.title}" (greater than 0):`, String(curW));
       if (wRaw === null) return;
       const wNum = Number(wRaw);
-      if (!Number.isFinite(wNum) || wNum <= 0) return alert('Điểm trọng số phải là số lớn hơn 0.');
+      if (!Number.isFinite(wNum) || wNum <= 0) return alert('Weight must be a number greater than 0.');
       t.weight = wNum;
       t.updatedAt = new Date().toISOString();
       saveDb(); render();
@@ -961,7 +961,7 @@
       const idx = proj.tasks.findIndex(x => x.id === id);
       if (idx === -1) return;
       const t = proj.tasks[idx];
-      if (!confirm(`Xóa Task Nhỏ "${t.title}"?`)) return;
+      if (!confirm(`Delete task "${t.title}"?`)) return;
       proj.tasks.splice(idx, 1);
       if (selTaskId === id && selProjId === proj.id) {
         selTaskId = proj.tasks[0]?.id || null;
@@ -974,7 +974,7 @@
       const idx = task.steps.findIndex(x => x.id === sid);
       if (idx === -1) return;
       const s = task.steps[idx];
-      if (!confirm(`Xóa Step ${idx + 1}: "${s.title}"?`)) return;
+      if (!confirm(`Delete Step ${idx + 1}: "${s.title}"?`)) return;
       task.steps.splice(idx, 1);
       syncAutoTaskStatus(task, false);
       task.updatedAt = new Date().toISOString();
@@ -982,8 +982,8 @@
     }
     function addStep() {
       const task = getTask();
-      if (!task) return alert('Hãy chọn một Task Nhỏ trước.');
-      const title = prompt('Nội dung Step mới:');
+      if (!task) return alert('Please select a task first.');
+      const title = prompt('New step description:');
       if (!title) return;
       task.steps.push({ id: 's_' + Date.now(), title, done: false, result: '' });
       syncAutoTaskStatus(task, false);
@@ -1017,10 +1017,10 @@
 
     function openCheckpointModal() {
       const t = getTask();
-      if (!t) return alert('Hãy chọn một Task Nhỏ trước.');
+      if (!t) return alert('Please select a task first.');
       document.getElementById('cpStatus').value = t.status || 'not_started';
       let suggestedStep = (t.checkpoint?.stepLabel || '').trim();
-      if (!suggestedStep || suggestedStep === 'Chưa bắt đầu') {
+      if (!suggestedStep || suggestedStep === 'Not started' || suggestedStep === 'Chưa bắt đầu') {
         const steps = Array.isArray(t.steps) ? t.steps : [];
         const firstIdx = steps.findIndex(s => !s.done);
         if (firstIdx !== -1) {
@@ -1059,7 +1059,7 @@
       };
       localStorage.setItem(CFG_KEY, JSON.stringify(cfg));
       closeModal('syncModal');
-      setStatus('Đã lưu cấu hình Drive.');
+      setStatus('Drive settings saved.');
       if (isAutoSyncEnabled()) {
         if (isDirty) scheduleAutoPush();
         else autoCheckRemote(true);
@@ -1071,10 +1071,10 @@
       const msg = document.getElementById('conflictMsg');
       if (msg) {
         const timeStr = serverUpdatedAt ? ` (${new Date(serverUpdatedAt).toLocaleTimeString()})` : '';
-        msg.textContent = `Xung đột dữ liệu: trên Drive có bản mới hơn${timeStr}, máy này cũng đang có thay đổi chưa đồng bộ.`;
+        msg.textContent = `Data conflict: a newer version exists on Drive${timeStr}, and this device also has unsynced changes.`;
       }
       if (el) el.classList.add('open');
-      setStatus('Cần xử lý xung đột Drive', 'err');
+      setStatus('Drive conflict needs resolution', 'err');
     }
     function hideConflictBanner() {
       document.getElementById('conflictBanner')?.classList.remove('open');
@@ -1124,7 +1124,7 @@
       }
       if (autoPushTimer) { clearTimeout(autoPushTimer); autoPushTimer = null; }
       isSyncing = true;
-      setStatus(auto ? 'Đang tự động đồng bộ...' : 'Đang đồng bộ lên Google Drive...', 'busy');
+      setStatus(auto ? 'Auto-syncing...' : 'Syncing to Google Drive...', 'busy');
       const pushedUpdatedAt = db.updatedAt || new Date().toISOString();
       try {
         const res = await fetch(cfg.url, {
@@ -1142,7 +1142,7 @@
           showConflictBanner(out.serverUpdatedAt);
           return;
         }
-        if (!out || !out.ok) throw new Error(out?.error || 'Lỗi không rõ');
+        if (!out || !out.ok) throw new Error(out?.error || 'Unknown error');
         const serverTs = out.updatedAt || pushedUpdatedAt;
         // If user edited again during the in-flight request, keep isDirty true!
         if (db.updatedAt === pushedUpdatedAt) {
@@ -1150,9 +1150,9 @@
           hideConflictBanner();
         }
         saveSyncMeta(serverTs);
-        setStatus((auto ? 'Đã tự đồng bộ lúc ' : 'Đã đồng bộ lên Drive lúc ') + new Date().toLocaleTimeString(), 'ok');
+        setStatus((auto ? 'Auto-synced at ' : 'Synced to Drive at ') + new Date().toLocaleTimeString(), 'ok');
       } catch (err) {
-        setStatus('Lỗi đồng bộ: ' + err.message, 'err');
+        setStatus('Sync error: ' + err.message, 'err');
       } finally {
         isSyncing = false;
       }
@@ -1166,14 +1166,14 @@
       }
       if (isSyncing) return;
       isSyncing = true;
-      setStatus(auto ? 'Đang tải bản mới từ Drive...' : 'Đang tải dữ liệu từ Google Drive...', 'busy');
+      setStatus(auto ? 'Pulling latest from Drive...' : 'Loading data from Google Drive...', 'busy');
       try {
         const url = cfg.url + (cfg.url.includes('?') ? '&' : '?') + 'token=' + encodeURIComponent(cfg.token);
         const res = await fetch(url);
         const out = await res.json();
-        if (!out || !out.ok) throw new Error(out?.error || 'Lỗi không rõ');
+        if (!out || !out.ok) throw new Error(out?.error || 'Unknown error');
         if (!out.data) {
-          setStatus('Trên Drive chưa có dữ liệu.');
+          setStatus('No data found on Drive yet.');
           return;
         }
         const remoteTs = out.updatedAt || out.data.updatedAt || null;
@@ -1182,11 +1182,11 @@
           return;
         }
         const msg = auto
-          ? ('Tự cập nhật từ Drive lúc ' + new Date().toLocaleTimeString())
-          : ('Đã tải dữ liệu mới nhất từ Drive lúc ' + new Date().toLocaleTimeString());
+          ? ('Auto-updated from Drive at ' + new Date().toLocaleTimeString())
+          : ('Loaded latest data from Drive at ' + new Date().toLocaleTimeString());
         applyRemoteDb(out.data, remoteTs, msg);
       } catch (err) {
-        setStatus('Lỗi tải dữ liệu: ' + err.message, 'err');
+        setStatus('Load error: ' + err.message, 'err');
       } finally {
         isSyncing = false;
       }
@@ -1211,7 +1211,7 @@
         }
         // If backend returned full data (older Code.gs ignoring meta=1), apply immediately
         if (out.data) {
-          applyRemoteDb(out.data, remoteTs, 'Tự cập nhật từ Drive lúc ' + new Date().toLocaleTimeString());
+          applyRemoteDb(out.data, remoteTs, 'Auto-updated from Drive at ' + new Date().toLocaleTimeString());
           return;
         }
         // Otherwise fetch full data from Drive
@@ -1226,25 +1226,25 @@
 
     function openAiModal() {
       const p = getProj(), t = getTask();
-      if (!p || !t) return alert('Hãy chọn một Task Nhỏ trước.');
+      if (!p || !t) return alert('Please select a task first.');
       const lines = [
-        `Hãy tư vấn bước tiếp theo cho task sau:`,
-        `- Task Lớn: ${p.title}`,
-        `- Mục tiêu chung: ${p.goal || 'Chưa ghi'}`,
-        `- Task Nhỏ: ${t.title} (${t.status})`,
-        `- Đang dừng tại: ${t.checkpoint?.stepLabel || 'Chưa ghi'}`,
-        `- Kết quả gần nhất: ${t.checkpoint?.lastResult || 'Chưa ghi'}`,
-        `- Next Action: ${t.checkpoint?.nextAction || 'Chưa ghi'}`,
+        `Please advise on the next steps for the following task:`,
+        `- Project: ${p.title}`,
+        `- Overall Goal: ${p.goal || 'Not set'}`,
+        `- Task: ${t.title} (${t.status})`,
+        `- Stopped at: ${t.checkpoint?.stepLabel || 'Not recorded'}`,
+        `- Latest Result: ${t.checkpoint?.lastResult || 'Not recorded'}`,
+        `- Next Action: ${t.checkpoint?.nextAction || 'Not recorded'}`,
         ``,
-        `Nhật ký các bước:`,
-        ...t.steps.map((s, i) => `${i + 1}. [${s.done ? 'x' : ' '}] ${s.title}${s.result ? ' -> Kết quả: ' + s.result : ''}`)
+        `Step log:`,
+        ...t.steps.map((s, i) => `${i + 1}. [${s.done ? 'x' : ' '}] ${s.title}${s.result ? ' -> Result: ' + s.result : ''}`)
       ];
       document.getElementById('aiText').textContent = lines.join('\n');
       document.getElementById('aiModal').classList.add('open');
     }
     function copyAiText() {
       navigator.clipboard.writeText(document.getElementById('aiText').textContent);
-      alert('Đã copy prompt cho AI.');
+      alert('Copied AI prompt.');
     }
 
     function closeModal(id) { document.getElementById(id).classList.remove('open'); }
@@ -1254,9 +1254,9 @@
       if (!dot) return;
       dot.classList.remove('ok', 'err', 'busy');
       if (state) { dot.classList.add(state); return; }
-      if (msg.includes('Lỗi') || msg.includes('xung đột')) dot.classList.add('err');
-      else if (msg.includes('Đang ') || msg.includes('Chưa đồng bộ')) dot.classList.add('busy');
-      else if (msg.includes('Đã đồng bộ') || msg.includes('Đã tải') || msg.includes('Tự cập nhật')) dot.classList.add('ok');
+      if (msg.includes('error') || msg.includes('Error') || msg.includes('conflict')) dot.classList.add('err');
+      else if (msg.includes('Syncing') || msg.includes('Pulling') || msg.includes('Loading') || msg.includes('Unsynced')) dot.classList.add('busy');
+      else if (msg.includes('Synced') || msg.includes('Loaded') || msg.includes('Auto-updated') || msg.includes('Auto-synced')) dot.classList.add('ok');
     }
     function esc(s) { return String(s).replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m])); }
     function escAttr(s) { return esc(s); }
