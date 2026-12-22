@@ -83,11 +83,57 @@
     button.ghost { background: rgba(255,255,255,0.12); color: #fff; border-color: rgba(255,255,255,0.2); }
     .layout {
       display: grid;
-      grid-template-columns: 290px 330px minmax(0, 1fr);
-      gap: 14px;
-      padding: 14px;
-      max-width: 1520px;
+      grid-template-columns: 220px 260px minmax(480px, 1.55fr) minmax(300px, 0.95fr);
+      gap: 12px;
+      padding: 12px 14px;
+      max-width: 1920px;
+      width: 100%;
       margin: 0 auto;
+      align-items: start;
+    }
+    .panel-focus { padding: 10px 12px; }
+    .focus-split {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      align-items: start;
+    }
+    .focus-col {
+      background: #f8fafc;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 8px;
+      min-height: 160px;
+    }
+    .focus-col.col-doing { border-top: 3px solid #f59e0b; background: #fffdf5; }
+    .focus-col.col-not-started { border-top: 3px solid #64748b; background: #f8fafc; }
+    .focus-col-head {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 6px; margin-bottom: 8px; padding-bottom: 6px; border-bottom: 1px solid var(--line);
+    }
+    .focus-col-title {
+      font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.4px;
+      color: var(--muted); display: flex; align-items: center; gap: 5px;
+    }
+    .focus-col.col-doing .focus-col-title { color: #b45309; }
+    .focus-count {
+      font-size: 11px; font-weight: 800; padding: 1px 7px; border-radius: 999px;
+      background: #e2e8f0; color: #334155;
+    }
+    .focus-col.col-doing .focus-count { background: #fef3c7; color: #92400e; }
+    .panel-detail-compact { padding: 10px; }
+    .panel-detail-compact .cp-box { padding: 9px 10px; margin-bottom: 9px; }
+    .panel-detail-compact .cp-box h3 { font-size: 13px; margin-bottom: 6px; }
+    .panel-detail-compact .cp-row { font-size: 12px; margin: 3px 0; }
+    .panel-detail-compact .goal-banner { padding: 6px 9px; font-size: 12px; margin-bottom: 8px; }
+    .panel-detail-compact .step-card { padding: 8px; margin-bottom: 7px; }
+    .panel-detail-compact .step-result { margin-top: 5px; padding: 5px 7px; font-size: 11.5px; }
+    .panel-detail-compact .detail-actions-desktop button { padding: 5px 9px; font-size: 12px; }
+    @media (min-width: 981px) and (max-width: 1240px) {
+      .layout {
+        grid-template-columns: 220px 260px minmax(0, 1fr);
+      }
+      .panel-focus { grid-column: 1 / -1; order: 4; }
     }
     @media (max-width: 980px) {
       header {
@@ -100,15 +146,15 @@
       .hdr-actions-mobile button.btn-sync-m { padding: 7px 11px; font-size: 13px; }
       .hdr-actions-mobile button.btn-more-m { padding: 7px 10px; font-size: 15px; line-height: 1; }
       .mobile-tabs {
-        display: grid; grid-template-columns: repeat(3, 1fr);
+        display: grid; grid-template-columns: repeat(4, 1fr);
         position: sticky; top: 56px; z-index: 19;
         background: #fff; border-bottom: 1px solid var(--line);
-        padding: 4px 8px; gap: 6px;
+        padding: 4px 6px; gap: 4px;
       }
       .mobile-tab {
         border: none; background: transparent; color: var(--muted);
-        padding: 9px 6px; font-size: 12.5px; font-weight: 700;
-        border-radius: 8px; text-align: center;
+        padding: 9px 4px; font-size: 12px; font-weight: 700;
+        border-radius: 8px; text-align: center; white-space: nowrap;
       }
       .mobile-tab.active { background: var(--primary-soft); color: var(--primary); }
       .layout { grid-template-columns: 1fr; padding: 10px; gap: 10px; }
@@ -131,6 +177,9 @@
       .mobile-detail-bar button { padding: 11px 10px; font-size: 13.5px; border-radius: 10px; }
       .actions-desktop { display: none !important; }
       .actions-mobile { display: flex !important; }
+    }
+    @media (max-width: 640px) {
+      .focus-split { grid-template-columns: 1fr; }
     }
     .panel {
       background: var(--card);
@@ -435,9 +484,10 @@
   </header>
 
   <nav class="mobile-tabs" id="mobileTabs">
-    <button type="button" class="mobile-tab active" data-tab="projects" onclick="switchMobileTab('projects')">1. Projects</button>
-    <button type="button" class="mobile-tab" data-tab="tasks" onclick="switchMobileTab('tasks')">2. Tasks</button>
-    <button type="button" class="mobile-tab" data-tab="detail" onclick="switchMobileTab('detail')">3. Details</button>
+    <button type="button" class="mobile-tab active" data-tab="projects" onclick="switchMobileTab('projects')">Projects</button>
+    <button type="button" class="mobile-tab" data-tab="tasks" onclick="switchMobileTab('tasks')">Tasks</button>
+    <button type="button" class="mobile-tab" data-tab="focus" onclick="switchMobileTab('focus')">Focus</button>
+    <button type="button" class="mobile-tab" data-tab="detail" onclick="switchMobileTab('detail')">Details</button>
   </nav>
 
   <div class="conflict-banner" id="conflictBanner" role="alert">
@@ -468,20 +518,41 @@
       <div class="filter-bar" id="taskFilterBar">
         <button type="button" class="filter-pill active" data-filter="project" onclick="setTaskFilter('project')">By Project</button>
         <button type="button" class="filter-pill" data-filter="doing" onclick="setTaskFilter('doing')">Doing</button>
-        <button type="button" class="filter-pill" data-filter="doing_steps" onclick="setTaskFilter('doing_steps')">Doing Steps</button>
-        <button type="button" class="filter-pill" data-filter="not_started" onclick="setTaskFilter('not_started')">Not Started</button>
         <button type="button" class="filter-pill" data-filter="blocked" onclick="setTaskFilter('blocked')">Blocked</button>
       </div>
       <div id="taskList"></div>
     </section>
 
-    <!-- Column 3: Step Details & Checkpoint -->
-    <section class="panel" id="panelDetail">
+    <!-- Column 3: Focus Board (Doing Steps & Not Started side-by-side) -->
+    <section class="panel panel-focus" id="panelFocus">
+      <div class="panel-head" style="margin-bottom:8px;">
+        <h2>3. Focus Board (All Projects)</h2>
+      </div>
+      <div class="focus-split">
+        <div class="focus-col col-doing">
+          <div class="focus-col-head">
+            <span class="focus-col-title">⏳ Doing Steps</span>
+            <span class="focus-count" id="focusDoingCount">0</span>
+          </div>
+          <div id="focusDoingStepsList"></div>
+        </div>
+        <div class="focus-col col-not-started">
+          <div class="focus-col-head">
+            <span class="focus-col-title">Not Started</span>
+            <span class="focus-count" id="focusNotStartedCount">0</span>
+          </div>
+          <div id="focusNotStartedList"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Column 4: Compact Step Details & Checkpoint -->
+    <section class="panel panel-detail-compact" id="panelDetail">
       <div class="panel-head">
-        <h2 id="detailHeader">3. Details &amp; Steps</h2>
-        <div class="detail-actions-desktop" style="display:flex; gap:6px; flex-wrap:wrap;">
-          <button class="warn" onclick="openCheckpointModal()">Save Checkpoint</button>
-          <button class="ok" onclick="addStep()">+ Add Step</button>
+        <h2 id="detailHeader">4. Details</h2>
+        <div class="detail-actions-desktop" style="display:flex; gap:5px; flex-wrap:wrap;">
+          <button class="warn" onclick="openCheckpointModal()">Checkpoint</button>
+          <button class="ok" onclick="addStep()">+ Step</button>
         </div>
       </div>
       <div id="taskDetail"></div>
@@ -831,22 +902,26 @@
         if (f === 'blocked') btn.textContent = `Blocked (${blockedCount})`;
       });
 
-      const proj = getProj();
-      const tList = document.getElementById('taskList');
-      let entries = [];
-      if (taskFilter === 'doing_steps') {
-        const stepEntries = [];
-        db.projects.forEach(p => {
-          p.tasks.forEach(t => {
-            (Array.isArray(t.steps) ? t.steps : []).forEach((s, idx) => {
-              if (isStepInProgress(s)) stepEntries.push({ p, t, s, idx });
-            });
+      // Render Focus Board (Doing Steps & Not Started side-by-side)
+      const allDoingSteps = [];
+      const allNotStartedTasks = [];
+      db.projects.forEach(p => {
+        p.tasks.forEach(t => {
+          if ((t.status || 'not_started') === 'not_started') {
+            allNotStartedTasks.push({ p, t });
+          }
+          (Array.isArray(t.steps) ? t.steps : []).forEach((s, idx) => {
+            if (isStepInProgress(s)) allDoingSteps.push({ p, t, s, idx });
           });
         });
-        if (!stepEntries.length) {
-          tList.innerHTML = '<div class="meta">No steps marked In Progress across all projects.</div>';
-        } else {
-          tList.innerHTML = stepEntries.map(({ p, t, s, idx }) => {
+      });
+      const focusDoingCountEl = document.getElementById('focusDoingCount');
+      const focusNotStartedCountEl = document.getElementById('focusNotStartedCount');
+      if (focusDoingCountEl) focusDoingCountEl.textContent = String(allDoingSteps.length);
+      if (focusNotStartedCountEl) focusNotStartedCountEl.textContent = String(allNotStartedTasks.length);
+
+      const renderDoingStepsCards = (list) => list.length
+        ? list.map(({ p, t, s, idx }) => {
             const isActive = t.id === selTaskId && p.id === selProjId;
             return `
               <div class="item step-focus-card ${isActive ? 'active' : ''}" onclick="selectTask('${escAttr(t.id)}', '${escAttr(p.id)}')">
@@ -859,11 +934,62 @@
                 ${(s.result || '').trim() ? `<div class="step-focus-result">${esc(s.result)}</div>` : ''}
                 <div class="step-focus-actions">
                   <button type="button" class="btn-mini done-soft" title="Mark step done" onclick="event.stopPropagation(); markStepDoneById('${escAttr(p.id)}', '${escAttr(t.id)}', '${escAttr(s.id)}')">✓ Done</button>
-                  <button type="button" class="btn-mini" title="Clear In Progress flag" onclick="event.stopPropagation(); clearStepInProgressById('${escAttr(p.id)}', '${escAttr(t.id)}', '${escAttr(s.id)}')">Pause / Clear</button>
+                  <button type="button" class="btn-mini" title="Clear In Progress flag" onclick="event.stopPropagation(); clearStepInProgressById('${escAttr(p.id)}', '${escAttr(t.id)}', '${escAttr(s.id)}')">Clear</button>
                 </div>
               </div>`;
-          }).join('');
-        }
+          }).join('')
+        : '<div class="meta">No steps marked In Progress.</div>';
+
+      const renderTaskCards = (list, alwaysShowProject = false) => list.map(({ p, t }) => {
+        const d = t.steps.filter(s => isStepDone(s)).length;
+        const tp = Math.round(getTaskProgress(t) * 100);
+        const w = getTaskWeight(t);
+        const dn = getDoingAndNext(t);
+        const isActive = t.id === selTaskId && p.id === selProjId;
+        return `
+          <div class="item ${isActive ? 'active' : ''}" onclick="selectTask('${escAttr(t.id)}', '${escAttr(p.id)}')">
+            ${alwaysShowProject ? `<div class="parent-tag">${esc(p.title)}</div>` : ''}
+            <div class="item-head">
+              <div class="item-title">${esc(t.title)}</div>
+              <div class="item-actions actions-desktop">
+                <button type="button" class="btn-mini" onclick="event.stopPropagation(); editTask('${escAttr(t.id)}', '${escAttr(p.id)}')">Edit</button>
+                <button type="button" class="btn-mini danger-soft" onclick="event.stopPropagation(); deleteTask('${escAttr(t.id)}', '${escAttr(p.id)}')">Delete</button>
+              </div>
+              <div class="item-actions actions-mobile">
+                <button type="button" class="btn-mini" aria-label="Edit/Delete" onclick="event.stopPropagation(); openItemEditModal('task', '${escAttr(t.id)}', '${escAttr(p.id)}')">⋯</button>
+              </div>
+            </div>
+            <div style="margin:4px 0; display:flex; flex-wrap:wrap; align-items:center; gap:4px;">
+              <span class="badge ${escAttr(t.status || 'not_started')}">${esc(statusLabel(t.status || 'not_started'))}</span>
+              <span class="badge weight" title="Click to edit weight" onclick="event.stopPropagation(); editTaskWeight('${escAttr(t.id)}', '${escAttr(p.id)}')">w:${w}</span>
+              <span class="meta">${d}/${t.steps.length} steps · <b>${tp}%</b></span>
+              ${dn.inProgressCount > 0 ? `<span class="badge step-doing" title="In progress steps (excluded from completion %)">${dn.inProgressCount} doing</span>` : ''}
+              ${t.steps.length === 0 ? `<span class="badge no-steps">No steps yet</span>` : ''}
+            </div>
+            <div class="prog-wrap" style="margin:4px 0 6px;"><div class="prog-bar ${tp >= 100 ? 'complete' : ''}" style="width:${tp}%"></div></div>
+            <div class="dn-lines">
+              <div class="dn-row dn-done"><b>Done:</b> ${esc(dn.done)}</div>
+              <div class="dn-row dn-doing"><b>Doing:</b> ${esc(dn.doing)}</div>
+              <div class="dn-row dn-next"><b>Next:</b> ${esc(dn.next)}</div>
+            </div>
+          </div>`;
+      }).join('');
+
+      const focusDoingEl = document.getElementById('focusDoingStepsList');
+      if (focusDoingEl) focusDoingEl.innerHTML = renderDoingStepsCards(allDoingSteps);
+      const focusNotStartedEl = document.getElementById('focusNotStartedList');
+      if (focusNotStartedEl) {
+        focusNotStartedEl.innerHTML = allNotStartedTasks.length
+          ? renderTaskCards(allNotStartedTasks, true)
+          : '<div class="meta">No not started tasks.</div>';
+      }
+
+      // Render column 2: Tasks
+      const proj = getProj();
+      const tList = document.getElementById('taskList');
+      let entries = [];
+      if (taskFilter === 'doing_steps') {
+        tList.innerHTML = renderDoingStepsCards(allDoingSteps);
       } else if (taskFilter === 'project') {
         if (!proj) {
           tList.innerHTML = '<div class="meta">Select or create a project.</div>';
@@ -887,40 +1013,7 @@
       }
 
       if (entries.length) {
-        tList.innerHTML = entries.map(({ p, t }) => {
-          const d = t.steps.filter(s => isStepDone(s)).length;
-          const tp = Math.round(getTaskProgress(t) * 100);
-          const w = getTaskWeight(t);
-          const dn = getDoingAndNext(t);
-          const isActive = t.id === selTaskId && p.id === selProjId;
-          return `
-            <div class="item ${isActive ? 'active' : ''}" onclick="selectTask('${escAttr(t.id)}', '${escAttr(p.id)}')">
-              ${taskFilter !== 'project' ? `<div class="parent-tag">${esc(p.title)}</div>` : ''}
-              <div class="item-head">
-                <div class="item-title">${esc(t.title)}</div>
-                <div class="item-actions actions-desktop">
-                  <button type="button" class="btn-mini" onclick="event.stopPropagation(); editTask('${escAttr(t.id)}', '${escAttr(p.id)}')">Edit</button>
-                  <button type="button" class="btn-mini danger-soft" onclick="event.stopPropagation(); deleteTask('${escAttr(t.id)}', '${escAttr(p.id)}')">Delete</button>
-                </div>
-                <div class="item-actions actions-mobile">
-                  <button type="button" class="btn-mini" aria-label="Edit/Delete" onclick="event.stopPropagation(); openItemEditModal('task', '${escAttr(t.id)}', '${escAttr(p.id)}')">⋯</button>
-                </div>
-              </div>
-              <div style="margin:4px 0; display:flex; flex-wrap:wrap; align-items:center; gap:4px;">
-                <span class="badge ${escAttr(t.status || 'not_started')}">${esc(statusLabel(t.status || 'not_started'))}</span>
-                <span class="badge weight" title="Click to edit weight" onclick="event.stopPropagation(); editTaskWeight('${escAttr(t.id)}', '${escAttr(p.id)}')">w:${w}</span>
-                <span class="meta">${d}/${t.steps.length} steps · <b>${tp}%</b></span>
-                ${dn.inProgressCount > 0 ? `<span class="badge step-doing" title="In progress steps (excluded from completion %)">${dn.inProgressCount} doing</span>` : ''}
-                ${t.steps.length === 0 ? `<span class="badge no-steps">No steps yet</span>` : ''}
-              </div>
-              <div class="prog-wrap" style="margin:4px 0 6px;"><div class="prog-bar ${tp >= 100 ? 'complete' : ''}" style="width:${tp}%"></div></div>
-              <div class="dn-lines">
-                <div class="dn-row dn-done"><b>Done:</b> ${esc(dn.done)}</div>
-                <div class="dn-row dn-doing"><b>Doing:</b> ${esc(dn.doing)}</div>
-                <div class="dn-row dn-next"><b>Next:</b> ${esc(dn.next)}</div>
-              </div>
-            </div>`;
-        }).join('');
+        tList.innerHTML = renderTaskCards(entries, taskFilter !== 'project');
       }
 
       const banner = document.getElementById('mobileProjBanner');
@@ -1003,7 +1096,7 @@
     }
     function applyMobileTabUI() {
       const mobile = isMobileView();
-      const pMap = { projects: 'panelProjects', tasks: 'panelTasks', detail: 'panelDetail' };
+      const pMap = { projects: 'panelProjects', tasks: 'panelTasks', focus: 'panelFocus', detail: 'panelDetail' };
       Object.entries(pMap).forEach(([k, id]) => {
         document.getElementById(id)?.classList.toggle('mobile-active', k === mobileTab);
       });
