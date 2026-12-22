@@ -83,7 +83,7 @@
     button.ghost { background: rgba(255,255,255,0.12); color: #fff; border-color: rgba(255,255,255,0.2); }
     .layout {
       display: grid;
-      grid-template-columns: 220px 260px minmax(480px, 1.55fr) minmax(300px, 0.95fr);
+      grid-template-columns: 230px 255px minmax(270px, 0.9fr) minmax(420px, 1.45fr);
       gap: 12px;
       padding: 12px 14px;
       max-width: 1920px;
@@ -104,6 +104,7 @@
       border-radius: 10px;
       padding: 8px;
       min-height: 160px;
+      min-width: 0;
     }
     .focus-col.col-doing { border-top: 3px solid #f59e0b; background: #fffdf5; }
     .focus-col.col-not-started { border-top: 3px solid #64748b; background: #f8fafc; }
@@ -129,11 +130,11 @@
     .panel-detail-compact .step-card { padding: 8px; margin-bottom: 7px; }
     .panel-detail-compact .step-result { margin-top: 5px; padding: 5px 7px; font-size: 11.5px; }
     .panel-detail-compact .detail-actions-desktop button { padding: 5px 9px; font-size: 12px; }
-    @media (min-width: 981px) and (max-width: 1240px) {
+    @media (min-width: 981px) and (max-width: 1220px) {
       .layout {
-        grid-template-columns: 220px 260px minmax(0, 1fr);
+        grid-template-columns: 220px 255px minmax(0, 1fr);
       }
-      .panel-focus { grid-column: 1 / -1; order: 4; }
+      .panel-focus { grid-column: 1 / -1; }
     }
     @media (max-width: 980px) {
       header {
@@ -187,6 +188,7 @@
       border-radius: var(--radius);
       padding: 12px;
       min-height: 160px;
+      min-width: 0;
     }
     .panel-head {
       display: flex; align-items: center; justify-content: space-between;
@@ -200,17 +202,23 @@
       margin-bottom: 8px;
       cursor: pointer;
       transition: 0.15s;
+      min-width: 0;
     }
     .item:hover { border-color: #94a3b8; }
     .item.active { border-color: var(--primary); background: var(--primary-soft); }
     .item-head {
       display: flex; align-items: flex-start; justify-content: space-between;
-      gap: 6px; margin-bottom: 4px;
+      gap: 6px; margin-bottom: 4px; flex-wrap: wrap;
     }
-    .item-title { font-weight: 700; font-size: 14px; line-height: 1.3; word-break: break-word; }
-    .item-actions { display: flex; gap: 6px; flex-shrink: 0; }
+    .item-title {
+      flex: 1 1 110px; min-width: 0;
+      font-weight: 700; font-size: 13.5px; line-height: 1.3;
+      word-break: normal; overflow-wrap: break-word;
+    }
+    .item-actions { display: flex; gap: 4px; flex-shrink: 0; margin-left: auto; }
+    .item-actions.actions-mobile { display: none; }
     button.btn-mini {
-      padding: 3px 8px; font-size: 11px; font-weight: 600;
+      padding: 2px 7px; font-size: 11px; font-weight: 600;
       border-radius: 6px; line-height: 1.4;
       background: #f8fafc; color: var(--muted); border: 1px solid var(--line);
     }
@@ -486,8 +494,8 @@
   <nav class="mobile-tabs" id="mobileTabs">
     <button type="button" class="mobile-tab active" data-tab="projects" onclick="switchMobileTab('projects')">Projects</button>
     <button type="button" class="mobile-tab" data-tab="tasks" onclick="switchMobileTab('tasks')">Tasks</button>
-    <button type="button" class="mobile-tab" data-tab="focus" onclick="switchMobileTab('focus')">Focus</button>
     <button type="button" class="mobile-tab" data-tab="detail" onclick="switchMobileTab('detail')">Details</button>
+    <button type="button" class="mobile-tab" data-tab="focus" onclick="switchMobileTab('focus')">Focus</button>
   </nav>
 
   <div class="conflict-banner" id="conflictBanner" role="alert">
@@ -523,10 +531,22 @@
       <div id="taskList"></div>
     </section>
 
-    <!-- Column 3: Focus Board (Doing Steps & Not Started side-by-side) -->
+    <!-- Column 3: Compact Step Details & Checkpoint -->
+    <section class="panel panel-detail-compact" id="panelDetail">
+      <div class="panel-head">
+        <h2 id="detailHeader">3. Details</h2>
+        <div class="detail-actions-desktop" style="display:flex; gap:5px; flex-wrap:wrap;">
+          <button class="warn" onclick="openCheckpointModal()">Checkpoint</button>
+          <button class="ok" onclick="addStep()">+ Step</button>
+        </div>
+      </div>
+      <div id="taskDetail"></div>
+    </section>
+
+    <!-- Column 4: Focus Board (Doing Steps & Not Started side-by-side) -->
     <section class="panel panel-focus" id="panelFocus">
       <div class="panel-head" style="margin-bottom:8px;">
-        <h2>3. Focus Board (All Projects)</h2>
+        <h2>4. Focus Board (All Projects)</h2>
       </div>
       <div class="focus-split">
         <div class="focus-col col-doing">
@@ -544,18 +564,6 @@
           <div id="focusNotStartedList"></div>
         </div>
       </div>
-    </section>
-
-    <!-- Column 4: Compact Step Details & Checkpoint -->
-    <section class="panel panel-detail-compact" id="panelDetail">
-      <div class="panel-head">
-        <h2 id="detailHeader">4. Details</h2>
-        <div class="detail-actions-desktop" style="display:flex; gap:5px; flex-wrap:wrap;">
-          <button class="warn" onclick="openCheckpointModal()">Checkpoint</button>
-          <button class="ok" onclick="addStep()">+ Step</button>
-        </div>
-      </div>
-      <div id="taskDetail"></div>
     </section>
   </main>
 
