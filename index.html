@@ -539,14 +539,6 @@
     .step-focus-actions button.btn-mini.done-soft:hover {
       background: #bbf7d0; border-color: #16a34a;
     }
-    @media (prefers-color-scheme: dark) {
-      .item.step-focus-card {
-        background: rgba(245, 158, 11, 0.14);
-        border-color: rgba(245, 158, 11, 0.55);
-        border-left: 4px solid #f59e0b;
-      }
-      .step-focus-title, .step-focus-result { color: #fef3c7; }
-    }
     .step-result {
       width: 100%; margin-top: 6px; padding: 6px 8px;
       border: 1px solid var(--line); border-radius: 6px; font-size: 12px; resize: vertical;
@@ -561,16 +553,6 @@
     @media (max-width: 640px) {
       .step-controls { width: 100%; justify-content: flex-end; margin-left: 0; }
       .step-top input[type="text"].step-title-input { flex: 1 1 120px; }
-    }
-    @media (prefers-color-scheme: dark) {
-      .step-card.is-in-progress {
-        background: rgba(245, 158, 11, 0.14);
-        border-color: rgba(245, 158, 11, 0.55);
-        border-left: 4px solid #f59e0b;
-      }
-      .step-card.is-in-progress .step-top input[type="text"].step-title-input {
-        color: #fef3c7;
-      }
     }
     .modal-bg {
       position: fixed; inset: 0; background: rgba(15,23,42,0.55);
