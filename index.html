@@ -12,7 +12,7 @@
   <link rel="icon" type="image/svg+xml" href="./icon.svg" />
   <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
   <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png" />
-  <title>Checkpoint Hub — 3-Tier Task Manager</title>
+  <title>Checkpoint Hub — P / T / D</title>
   <style>
     :root {
       --bg: #f4f6f9;
@@ -530,9 +530,9 @@
   </header>
 
   <nav class="mobile-tabs" id="mobileTabs">
-    <button type="button" class="mobile-tab active" data-tab="projects" onclick="switchMobileTab('projects')">Projects</button>
-    <button type="button" class="mobile-tab" data-tab="tasks" onclick="switchMobileTab('tasks')">Tasks</button>
-    <button type="button" class="mobile-tab" data-tab="detail" onclick="switchMobileTab('detail')">Details</button>
+    <button type="button" class="mobile-tab active" data-tab="projects" onclick="switchMobileTab('projects')">P</button>
+    <button type="button" class="mobile-tab" data-tab="tasks" onclick="switchMobileTab('tasks')">T</button>
+    <button type="button" class="mobile-tab" data-tab="detail" onclick="switchMobileTab('detail')">D</button>
     <button type="button" class="mobile-tab" data-tab="focus" onclick="switchMobileTab('focus')">Focus</button>
   </nav>
 
@@ -548,7 +548,7 @@
     <!-- Column 1: Projects -->
     <section class="panel mobile-active" id="panelProjects">
       <div class="panel-head">
-        <h2>1. Projects</h2>
+        <h2>1. P</h2>
         <button onclick="addProject()">+ Add</button>
       </div>
       <div id="projectList"></div>
@@ -557,12 +557,12 @@
     <!-- Column 2: Tasks -->
     <section class="panel" id="panelTasks">
       <div class="panel-head">
-        <h2>2. Tasks</h2>
+        <h2>2. T</h2>
         <button onclick="addTask()">+ Add</button>
       </div>
       <div class="mobile-proj-banner" id="mobileProjBanner"></div>
       <div class="filter-bar" id="taskFilterBar">
-        <button type="button" class="filter-pill active" data-filter="project" onclick="setTaskFilter('project')">By Project</button>
+        <button type="button" class="filter-pill active" data-filter="project" onclick="setTaskFilter('project')">By P</button>
         <button type="button" class="filter-pill" data-filter="doing" onclick="setTaskFilter('doing')">Doing</button>
         <button type="button" class="filter-pill" data-filter="blocked" onclick="setTaskFilter('blocked')">Blocked</button>
         <button type="button" class="filter-pill toggle-done-tasks" id="btnHideDoneTasks" onclick="toggleHideDoneTasks()">Hide Done</button>
@@ -573,7 +573,7 @@
     <!-- Column 3: Compact Step Details & Checkpoint -->
     <section class="panel panel-detail-compact" id="panelDetail">
       <div class="panel-head">
-        <h2 id="detailHeader">3. Details</h2>
+        <h2 id="detailHeader">3. D</h2>
         <div class="detail-actions-desktop" style="display:flex; gap:5px; flex-wrap:wrap;">
           <button class="warn" onclick="openCheckpointModal()">Checkpoint</button>
           <button class="ok" onclick="addStep()">+ Step</button>
@@ -585,7 +585,7 @@
     <!-- Column 4: Focus Board (Doing Steps & Not Started side-by-side) -->
     <section class="panel panel-focus" id="panelFocus">
       <div class="panel-head" style="margin-bottom:8px;">
-        <h2>4. Focus Board (All Projects)</h2>
+        <h2>4. Focus Board (All P)</h2>
       </div>
       <div class="focus-split">
         <div class="focus-col col-doing">
@@ -619,7 +619,7 @@
       <input type="text" id="editItemTitle" />
       <div id="editItemGoalWrap">
         <label>Overall Goal (optional)</label>
-        <textarea id="editItemGoal" rows="3" placeholder="Overall goal of this project..."></textarea>
+        <textarea id="editItemGoal" rows="3" placeholder="Overall goal of this P..."></textarea>
       </div>
       <div id="editItemWeightWrap" style="display:none;">
         <label>Weight (greater than 0)</label>
@@ -639,7 +639,7 @@
   <div class="modal-bg" id="cpModal">
     <div class="modal">
       <h3>Freeze Context (Checkpoint)</h3>
-      <label>Task status</label>
+      <label>T status</label>
       <select id="cpStatus">
         <option value="not_started">Not started (not_started)</option>
         <option value="doing">Doing (doing)</option>
@@ -956,12 +956,12 @@
               </div>
             </div>
             <div class="proj-meta-row">
-              <span class="meta">${pg.doneTasks}/${pg.totalTasks} tasks done · <b>${pg.pct}%</b></span>
+              <span class="meta">${pg.doneTasks}/${pg.totalTasks} T done · <b>${pg.pct}%</b></span>
               ${pg.allDone ? '<span class="badge done">Done</span>' : ''}
             </div>
             <div class="prog-wrap"><div class="prog-bar ${pg.allDone ? 'complete' : ''}" style="width:${pg.pct}%"></div></div>
           </div>`;
-      }).join('') || '<div class="meta">No projects yet.</div>';
+      }).join('') || '<div class="meta">No P yet.</div>';
 
       // Update filter pills active state & counts
       const doingCount = db.projects.reduce((acc, p) => acc + p.tasks.filter(t => t.status === 'doing').length, 0);
@@ -1064,7 +1064,7 @@
       if (focusNotStartedEl) {
         focusNotStartedEl.innerHTML = allNotStartedTasks.length
           ? renderTaskCards(allNotStartedTasks, true)
-          : '<div class="meta">No not started tasks.</div>';
+          : '<div class="meta">No not started T.</div>';
       }
 
       // Render column 2: Tasks
@@ -1085,15 +1085,15 @@
         tList.innerHTML = renderDoingStepsCards(allDoingSteps);
       } else if (taskFilter === 'project') {
         if (!proj) {
-          tList.innerHTML = '<div class="meta">Select or create a project.</div>';
+          tList.innerHTML = '<div class="meta">Select or create a P.</div>';
         } else {
           entries = proj.tasks
             .filter(t => !uiPrefs.hideDoneTasks || t.status !== 'done')
             .map(t => ({ p: proj, t }));
           if (!entries.length) {
             tList.innerHTML = uiPrefs.hideDoneTasks && projDoneCount > 0
-              ? `<div class="meta">All ${projDoneCount} task(s) are done (hidden). Click <b>Show Done</b> to view them.</div>`
-              : '<div class="meta">No tasks yet.</div>';
+              ? `<div class="meta">All ${projDoneCount} T are done (hidden). Click <b>Show Done</b> to view them.</div>`
+              : '<div class="meta">No T yet.</div>';
           }
         }
       } else {
@@ -1107,7 +1107,7 @@
             blocked: 'blocked'
           };
           const label = labelMap[taskFilter] || taskFilter;
-          tList.innerHTML = `<div class="meta">No ${label} tasks across all projects.</div>`;
+          tList.innerHTML = `<div class="meta">No ${label} T across all P.</div>`;
         }
       }
 
@@ -1118,14 +1118,14 @@
       const banner = document.getElementById('mobileProjBanner');
       if (banner) {
         if (taskFilter === 'project' && proj) {
-          banner.textContent = `Project: ${proj.title}`;
+          banner.textContent = `P: ${proj.title}`;
           banner.style.display = '';
         } else if (taskFilter !== 'project') {
           const bannerMap = {
-            doing: 'Filter: Doing tasks (all projects)',
-            doing_steps: 'Filter: Doing steps (all projects)',
-            not_started: 'Filter: Not Started tasks (all projects)',
-            blocked: 'Filter: Blocked tasks (all projects)'
+            doing: 'Filter: Doing T (all P)',
+            doing_steps: 'Filter: Doing steps (all P)',
+            not_started: 'Filter: Not Started T (all P)',
+            blocked: 'Filter: Blocked T (all P)'
           };
           banner.textContent = bannerMap[taskFilter] || `Filter: ${taskFilter}`;
           banner.style.display = '';
@@ -1137,7 +1137,7 @@
       const task = getTask();
       const detail = document.getElementById('taskDetail');
       if (!task) {
-        detail.innerHTML = '<div class="meta">Select a task in the middle column to view details.</div>';
+        detail.innerHTML = '<div class="meta">Select a T in column 2 to view D.</div>';
         applyMobileTabUI();
         return;
       }
@@ -1171,7 +1171,7 @@
             const isExpanded = expandedDoneSteps.has(s.id);
             if (done && !isExpanded) {
               return `
-              <div class="step-card is-done is-collapsed" onclick="toggleExpandDoneStep('${escAttr(s.id)}')" title="Click to expand details">
+              <div class="step-card is-done is-collapsed" onclick="toggleExpandDoneStep('${escAttr(s.id)}')" title="Click to expand D">
                 <div class="step-top">
                   <input type="checkbox" title="Unmark done" aria-label="Unmark step ${idx + 1} as done" checked onclick="event.stopPropagation()" onchange="toggleStep('${escAttr(s.id)}', this.checked)" />
                   <span class="meta step-num"><b>Step ${idx + 1}</b></span>
@@ -1260,8 +1260,8 @@
       if (kind === 'project') {
         const p = db.projects.find(x => x.id === id);
         if (!p) return;
-        document.getElementById('itemEditTitleHeading').textContent = 'Edit Project';
-        document.getElementById('itemEditNameLabel').textContent = 'Project Name';
+        document.getElementById('itemEditTitleHeading').textContent = 'Edit P';
+        document.getElementById('itemEditNameLabel').textContent = 'P Name';
         document.getElementById('editItemTitle').value = p.title || '';
         document.getElementById('editItemGoal').value = p.goal || '';
         goalWrap.style.display = '';
@@ -1270,8 +1270,8 @@
         const proj = projId ? (db.projects.find(p => p.id === projId) || null) : getProj();
         const t = proj?.tasks.find(x => x.id === id);
         if (!t) return;
-        document.getElementById('itemEditTitleHeading').textContent = 'Edit Task';
-        document.getElementById('itemEditNameLabel').textContent = 'Task Name';
+        document.getElementById('itemEditTitleHeading').textContent = 'Edit T';
+        document.getElementById('itemEditNameLabel').textContent = 'T Name';
         document.getElementById('editItemTitle').value = t.title || '';
         document.getElementById('editItemWeight').value = String(getTaskWeight(t));
         goalWrap.style.display = 'none';
@@ -1326,7 +1326,7 @@
     }
 
     function addProject() {
-      const title = prompt('New project name:');
+      const title = prompt('New P name:');
       if (!title) return;
       const goal = prompt('Overall goal (optional):') || '';
       const id = 'p_' + Date.now();
@@ -1337,10 +1337,10 @@
     function editProject(id) {
       const p = db.projects.find(x => x.id === id);
       if (!p) return;
-      const title = prompt('Edit project name:', p.title);
+      const title = prompt('Edit P name:', p.title);
       if (title === null) return;
       const trimmedTitle = title.trim();
-      if (!trimmedTitle) return alert('Project name cannot be empty.');
+      if (!trimmedTitle) return alert('P name cannot be empty.');
       const goal = prompt('Edit overall goal (optional):', p.goal || '');
       p.title = trimmedTitle;
       if (goal !== null) p.goal = goal.trim();
@@ -1351,7 +1351,7 @@
       if (idx === -1) return;
       const p = db.projects[idx];
       const count = Array.isArray(p.tasks) ? p.tasks.length : 0;
-      if (!confirm(`Delete project "${p.title}"${count ? ` and ${count} task(s) inside` : ''}?`)) return;
+      if (!confirm(`Delete P "${p.title}"${count ? ` and ${count} T inside` : ''}?`)) return;
       db.projects.splice(idx, 1);
       if (selProjId === id) {
         selProjId = db.projects[0]?.id || null;
@@ -1361,10 +1361,10 @@
     }
     function addTask() {
       const proj = getProj();
-      if (!proj) return alert('Please create or select a project first.');
-      const title = prompt('New task name:');
+      if (!proj) return alert('Please create or select a P first.');
+      const title = prompt('New T name:');
       if (!title || !title.trim()) return;
-      const wRaw = prompt('Task weight (default 10):', '10');
+      const wRaw = prompt('T weight (default 10):', '10');
       const wNum = Number(wRaw);
       const weight = (wRaw !== null && Number.isFinite(wNum) && wNum > 0) ? wNum : 10;
       const id = 't_' + Date.now();
@@ -1381,12 +1381,12 @@
       if (!proj) return;
       const t = proj.tasks.find(x => x.id === id);
       if (!t) return;
-      const title = prompt('Edit task name:', t.title);
+      const title = prompt('Edit T name:', t.title);
       if (title === null) return;
       const trimmed = title.trim();
-      if (!trimmed) return alert('Task name cannot be empty.');
+      if (!trimmed) return alert('T name cannot be empty.');
       const curW = getTaskWeight(t);
-      const wRaw = prompt('Task weight (greater than 0):', String(curW));
+      const wRaw = prompt('T weight (greater than 0):', String(curW));
       if (wRaw !== null) {
         const wNum = Number(wRaw);
         if (Number.isFinite(wNum) && wNum > 0) t.weight = wNum;
@@ -1415,7 +1415,7 @@
       const idx = proj.tasks.findIndex(x => x.id === id);
       if (idx === -1) return;
       const t = proj.tasks[idx];
-      if (!confirm(`Delete task "${t.title}"?`)) return;
+      if (!confirm(`Delete T "${t.title}"?`)) return;
       proj.tasks.splice(idx, 1);
       if (selTaskId === id && selProjId === proj.id) {
         selTaskId = proj.tasks[0]?.id || null;
@@ -1436,7 +1436,7 @@
     }
     function addStep() {
       const task = getTask();
-      if (!task) return alert('Please select a task first.');
+      if (!task) return alert('Please select a T first.');
       const title = prompt('New step description:');
       if (!title) return;
       task.steps.push({ id: 's_' + Date.now(), title, done: false, inProgress: false, result: '' });
@@ -1505,7 +1505,7 @@
 
     function openCheckpointModal() {
       const t = getTask();
-      if (!t) return alert('Please select a task first.');
+      if (!t) return alert('Please select a T first.');
       document.getElementById('cpStatus').value = t.status || 'not_started';
       let suggestedStep = (t.checkpoint?.stepLabel || '').trim();
       if (!suggestedStep || suggestedStep === 'Not started' || suggestedStep === 'Chưa bắt đầu') {
@@ -1715,12 +1715,12 @@
 
     function openAiModal() {
       const p = getProj(), t = getTask();
-      if (!p || !t) return alert('Please select a task first.');
+      if (!p || !t) return alert('Please select a T first.');
       const lines = [
-        `Please advise on the next steps for the following task:`,
-        `- Project: ${p.title}`,
+        `Please advise on the next steps for the following T:`,
+        `- P: ${p.title}`,
         `- Overall Goal: ${p.goal || 'Not set'}`,
-        `- Task: ${t.title} (${t.status})`,
+        `- T: ${t.title} (${t.status})`,
         `- Stopped at: ${t.checkpoint?.stepLabel || 'Not recorded'}`,
         `- Latest Result: ${t.checkpoint?.lastResult || 'Not recorded'}`,
         `- Next Action: ${t.checkpoint?.nextAction || 'Not recorded'}`,

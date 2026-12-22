@@ -1,7 +1,7 @@
 {
-  "name": "Checkpoint Hub — 3-Tier Task Manager",
+  "name": "Checkpoint Hub — P / T / D",
   "short_name": "Checkpoint Hub",
-  "description": "3-tier task management and checkpoint tracking synced with Google Drive.",
+  "description": "P / T / D checkpoint tracking synced with Google Drive.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
