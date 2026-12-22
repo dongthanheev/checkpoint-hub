@@ -254,15 +254,103 @@
     .step-card {
       border: 1px solid var(--line); border-radius: 10px;
       padding: 10px; margin-bottom: 8px; background: #fff;
+      transition: background 0.15s ease, border-color 0.15s ease;
     }
-    .step-top { display: flex; align-items: center; gap: 8px; }
-    .step-top input[type="text"] {
-      flex: 1; border: 1px solid transparent; font-weight: 600; font-size: 13px; padding: 4px 6px; border-radius: 6px;
+    .step-card.is-in-progress {
+      border-color: #fcd34d;
+      border-left: 4px solid #f59e0b;
+      background: #fffbeb;
     }
-    .step-top input[type="text"]:focus { border-color: var(--primary); outline: none; background: #f8fafc; }
+    .step-card.is-done {
+      border-color: #bbf7d0;
+      border-left: 4px solid #16a34a;
+      background: #f0fdf4;
+    }
+    .step-top {
+      display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+    }
+    .step-top input[type="checkbox"] {
+      width: 17px; height: 17px; margin: 0; cursor: pointer; flex-shrink: 0;
+      accent-color: #16a34a;
+    }
+    .step-num { flex-shrink: 0; }
+    .step-top input[type="text"].step-title-input {
+      flex: 1 1 180px; min-width: 140px;
+      border: 1px solid transparent; background: transparent;
+      font-weight: 500; font-size: 13px; padding: 4px 6px; border-radius: 6px;
+      color: var(--text);
+    }
+    .step-top input[type="text"].step-title-input:focus {
+      border-color: var(--primary); outline: none; background: #f8fafc;
+    }
+    .step-card.is-in-progress .step-top input[type="text"].step-title-input {
+      font-weight: 700; color: #78350f;
+    }
+    .step-card.is-in-progress .step-top input[type="text"].step-title-input:focus {
+      border-color: #f59e0b; background: #ffffff;
+    }
+    .step-card.is-done .step-top input[type="text"].step-title-input {
+      color: #4d6b57; text-decoration: line-through;
+    }
+    .step-card.is-done .step-top input[type="text"].step-title-input:focus {
+      text-decoration: none; color: var(--text); background: #ffffff;
+    }
+    .step-controls {
+      display: flex; align-items: center; gap: 6px; flex-shrink: 0; margin-left: auto;
+    }
+    .step-state-badge {
+      display: inline-flex; align-items: center;
+      font-size: 10px; font-weight: 800; letter-spacing: 0.4px;
+      padding: 2px 7px; border-radius: 999px; white-space: nowrap;
+    }
+    .step-state-badge.in-progress {
+      background: #fef3c7; color: #92400e; border: 1px solid #fcd34d;
+    }
+    .step-state-badge.done {
+      background: #dcfce7; color: #166534; border: 1px solid #86efac;
+    }
+    button.step-ip-toggle {
+      padding: 3px 8px; font-size: 11px; font-weight: 600;
+      border-radius: 999px; line-height: 1.4; white-space: nowrap;
+      background: #f8fafc; color: var(--muted); border: 1px solid var(--line);
+      transition: 0.15s ease;
+    }
+    button.step-ip-toggle:hover {
+      border-color: #f59e0b; color: #b45309; background: #fffbeb;
+    }
+    button.step-ip-toggle.active {
+      background: #f59e0b; color: #ffffff; border-color: #d97706;
+    }
+    button.step-ip-toggle.active:hover {
+      background: #d97706; color: #ffffff;
+    }
+    .badge.step-doing {
+      background: #fef3c7; color: #92400e; border: 1px solid #fcd34d;
+    }
     .step-result {
       width: 100%; margin-top: 6px; padding: 6px 8px;
       border: 1px solid var(--line); border-radius: 6px; font-size: 12px; resize: vertical;
+      background: #fff;
+    }
+    .step-card.is-in-progress .step-result {
+      border-color: #fde68a; background: rgba(255, 255, 255, 0.85);
+    }
+    .step-card.is-done .step-result {
+      border-color: #dcfce7; background: rgba(255, 255, 255, 0.72); color: #475569;
+    }
+    @media (max-width: 640px) {
+      .step-controls { width: 100%; justify-content: flex-end; margin-left: 0; }
+      .step-top input[type="text"].step-title-input { flex: 1 1 120px; }
+    }
+    @media (prefers-color-scheme: dark) {
+      .step-card.is-in-progress {
+        background: rgba(245, 158, 11, 0.14);
+        border-color: rgba(245, 158, 11, 0.55);
+        border-left: 4px solid #f59e0b;
+      }
+      .step-card.is-in-progress .step-top input[type="text"].step-title-input {
+        color: #fef3c7;
+      }
     }
     .modal-bg {
       position: fixed; inset: 0; background: rgba(15,23,42,0.55);
@@ -475,9 +563,9 @@
                 nextAction: 'Open step 2 and record measured values.'
               },
               steps: [
-                { id: 's1', title: 'Prepare input data', done: true, result: 'Done, all source files ready.' },
-                { id: 's2', title: 'Run test and verify results', done: false, result: '' },
-                { id: 's3', title: 'Finalize output & hand off', done: false, result: '' }
+                { id: 's1', title: 'Prepare input data', done: true, inProgress: false, result: 'Done, all source files ready.' },
+                { id: 's2', title: 'Run test and verify results', done: false, inProgress: true, result: '' },
+                { id: 's3', title: 'Finalize output & hand off', done: false, inProgress: false, result: '' }
               ]
             }
           ]
@@ -498,12 +586,38 @@
     let lastCheckAtMs = 0;
     let lastSyncedAt = loadSyncMeta().lastSyncedAt || null;
 
+    function isStepDone(s) {
+      return !!(s && (s.done === true || s.status === 'done'));
+    }
+    function isStepInProgress(s) {
+      return !!(s && !isStepDone(s) && s.inProgress === true);
+    }
+    function normalizeStep(s) {
+      if (!s || typeof s !== 'object') return s;
+      const done = s.done === true;
+      const inProgress = done ? false : (s.inProgress === true);
+      s.done = done;
+      s.inProgress = inProgress;
+      return s;
+    }
+    function normalizeDb(data) {
+      if (!data || !Array.isArray(data.projects)) return data;
+      data.projects.forEach(p => {
+        if (!Array.isArray(p?.tasks)) return;
+        p.tasks.forEach(t => {
+          if (!Array.isArray(t?.steps)) return;
+          t.steps.forEach(s => normalizeStep(s));
+        });
+      });
+      return data;
+    }
+
     function loadDb() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
-        return raw ? JSON.parse(raw) : structuredClone(sampleDb);
+        return normalizeDb(raw ? JSON.parse(raw) : structuredClone(sampleDb));
       } catch {
-        return structuredClone(sampleDb);
+        return normalizeDb(structuredClone(sampleDb));
       }
     }
     function loadSyncMeta() {
@@ -563,7 +677,8 @@
     function getTaskProgress(t) {
       const steps = Array.isArray(t?.steps) ? t.steps : [];
       if (steps.length > 0) {
-        const done = steps.filter(s => s.done).length;
+        // Strictly count only Completed (done === true); In Progress counts as 0.
+        const done = steps.filter(s => isStepDone(s)).length;
         return done / steps.length;
       }
       return t?.status === 'done' ? 1 : 0;
@@ -590,19 +705,31 @@
       if (!force && (task.status === 'paused' || task.status === 'blocked')) return;
       const steps = Array.isArray(task.steps) ? task.steps : [];
       const total = steps.length;
-      const done = steps.filter(s => s.done).length;
-      if (total === 0 || done === 0) task.status = 'not_started';
+      const done = steps.filter(s => isStepDone(s)).length;
+      const inProg = steps.filter(s => isStepInProgress(s)).length;
+      if (total === 0 || (done === 0 && inProg === 0)) task.status = 'not_started';
       else if (done === total) task.status = 'done';
       else task.status = 'doing';
     }
     function getDoingAndNext(task) {
       const steps = Array.isArray(task?.steps) ? task.steps : [];
-      const completed = steps.filter(s => s.done || s.status === 'done');
-      const pending = steps.filter(s => !s.done && s.status !== 'done');
+      const completed = steps.filter(s => isStepDone(s));
+      const inProg = steps.filter(s => isStepInProgress(s));
+      const pending = steps.filter(s => !isStepDone(s) && !isStepInProgress(s));
+      let doingText = 'TBD';
+      if (inProg.length === 1) {
+        doingText = (inProg[0].title || '').trim() || 'TBD';
+      } else if (inProg.length > 1) {
+        doingText = inProg.map(s => (s.title || '').trim()).filter(Boolean).join(' · ') || 'TBD';
+      } else if (pending.length > 0) {
+        doingText = (pending[0].title || '').trim() || 'TBD';
+      }
+      const nextCandidate = inProg.length > 0 ? pending[0] : pending[1];
       return {
         done: (completed[completed.length - 1]?.title || '').trim() || 'TBD',
-        doing: (pending[0]?.title || '').trim() || 'TBD',
-        next: (pending[1]?.title || '').trim() || 'TBD'
+        doing: doingText,
+        next: (nextCandidate?.title || '').trim() || 'TBD',
+        inProgressCount: inProg.length
       };
     }
     function statusLabel(st) {
@@ -677,7 +804,7 @@
 
       if (entries.length) {
         tList.innerHTML = entries.map(({ p, t }) => {
-          const d = t.steps.filter(s => s.done).length;
+          const d = t.steps.filter(s => isStepDone(s)).length;
           const tp = Math.round(getTaskProgress(t) * 100);
           const w = getTaskWeight(t);
           const dn = getDoingAndNext(t);
@@ -699,6 +826,7 @@
                 <span class="badge ${escAttr(t.status || 'not_started')}">${esc(statusLabel(t.status || 'not_started'))}</span>
                 <span class="badge weight" title="Click to edit weight" onclick="event.stopPropagation(); editTaskWeight('${escAttr(t.id)}', '${escAttr(p.id)}')">w:${w}</span>
                 <span class="meta">${d}/${t.steps.length} steps · <b>${tp}%</b></span>
+                ${dn.inProgressCount > 0 ? `<span class="badge step-doing" title="In progress steps (excluded from completion %)">${dn.inProgressCount} doing</span>` : ''}
               </div>
               <div class="prog-wrap" style="margin:4px 0 6px;"><div class="prog-bar ${tp >= 100 ? 'complete' : ''}" style="width:${tp}%"></div></div>
               <div class="dn-lines">
@@ -737,23 +865,35 @@
       const nextDisplay = (rawManualNext && rawManualNext !== 'Create required steps' && rawManualNext !== 'Tạo các step cần làm') ? rawManualNext : dnDetail.next;
       const parentGoal = (proj?.goal || '').trim();
       const stepsHtml = task.steps.length
-        ? task.steps.map((s, idx) => `
-            <div class="step-card">
+        ? task.steps.map((s, idx) => {
+            const done = isStepDone(s);
+            const inProg = isStepInProgress(s);
+            const cardCls = done ? 'is-done' : (inProg ? 'is-in-progress' : '');
+            const badgeHtml = inProg
+              ? '<span class="step-state-badge in-progress">IN PROGRESS</span>'
+              : (done ? '<span class="step-state-badge done">DONE</span>' : '');
+            return `
+            <div class="step-card ${cardCls}">
               <div class="step-top">
-                <input type="checkbox" ${s.done ? 'checked' : ''} onchange="toggleStep('${escAttr(s.id)}', this.checked)" />
-                <span class="meta"><b>Step ${idx + 1}:</b></span>
-                <input type="text" value="${escAttr(s.title)}" onchange="editStepTitle('${escAttr(s.id)}', this.value)" />
-                <button type="button" class="btn-mini danger-soft" onclick="deleteStep('${escAttr(s.id)}')">Delete</button>
+                <input type="checkbox" title="Mark step as done" aria-label="Mark step ${idx + 1} as done" ${done ? 'checked' : ''} onchange="toggleStep('${escAttr(s.id)}', this.checked)" />
+                <span class="meta step-num"><b>Step ${idx + 1}:</b></span>
+                ${badgeHtml}
+                <input type="text" class="step-title-input" value="${escAttr(s.title)}" onchange="editStepTitle('${escAttr(s.id)}', this.value)" />
+                <div class="step-controls">
+                  <button type="button" class="step-ip-toggle ${inProg ? 'active' : ''}" aria-pressed="${inProg ? 'true' : 'false'}" title="Toggle In Progress (excluded from completion %)" onclick="toggleStepInProgress('${escAttr(s.id)}')">${inProg ? '⏳ Doing' : 'In Progress'}</button>
+                  <button type="button" class="btn-mini danger-soft" onclick="deleteStep('${escAttr(s.id)}')">Delete</button>
+                </div>
               </div>
               <textarea class="step-result" rows="2" placeholder="Record result / error / output file for this step..." onchange="editStepResult('${escAttr(s.id)}', this.value)">${esc(s.result || '')}</textarea>
-            </div>
-          `).join('')
+            </div>`;
+          }).join('')
         : '<div class="empty-steps">No steps yet — click <b>+ Add Step</b> to get started.</div>';
 
+      const doneStepsCount = task.steps.filter(s => isStepDone(s)).length;
       detail.innerHTML = `
         <div class="goal-banner" title="Click to edit overall goal" onclick="editProjectGoal()"><b>Overall Goal (${esc(proj?.title || '')}):</b> ${parentGoal ? esc(parentGoal) : '<i>No goal set — click to add</i>'} ✎</div>
         <div class="cp-box">
-          <h3>${esc(task.title)} <span class="badge ${escAttr(task.status || 'not_started')}">${esc(statusLabel(task.status || 'not_started'))}</span> <span class="badge weight" title="Click to edit weight" onclick="editTaskWeight('${escAttr(task.id)}', '${escAttr(proj?.id || '')}')">w:${getTaskWeight(task)}</span> <span class="meta">${Math.round(getTaskProgress(task) * 100)}%</span></h3>
+          <h3>${esc(task.title)} <span class="badge ${escAttr(task.status || 'not_started')}">${esc(statusLabel(task.status || 'not_started'))}</span> <span class="badge weight" title="Click to edit weight" onclick="editTaskWeight('${escAttr(task.id)}', '${escAttr(proj?.id || '')}')">w:${getTaskWeight(task)}</span> <span class="meta">${doneStepsCount}/${task.steps.length} done · ${Math.round(getTaskProgress(task) * 100)}%</span> ${dnDetail.inProgressCount > 0 ? `<span class="badge step-doing" title="In progress steps (excluded from completion %)">${dnDetail.inProgressCount} in progress</span>` : ''}</h3>
           <div class="cp-row dn-done"><b>Done:</b> ${esc(dnDetail.done)}</div>
           <div class="cp-row dn-doing"><b>Doing:</b> ${esc(dnDetail.doing)}</div>
           <div class="cp-row"><b>Latest Result:</b> ${esc(cp.lastResult || 'Not recorded')}</div>
@@ -985,7 +1125,7 @@
       if (!task) return alert('Please select a task first.');
       const title = prompt('New step description:');
       if (!title) return;
-      task.steps.push({ id: 's_' + Date.now(), title, done: false, result: '' });
+      task.steps.push({ id: 's_' + Date.now(), title, done: false, inProgress: false, result: '' });
       syncAutoTaskStatus(task, false);
       task.updatedAt = new Date().toISOString();
       saveDb(); render();
@@ -994,7 +1134,20 @@
       const task = getTask();
       const s = task?.steps.find(x => x.id === sid);
       if (s) {
-        s.done = checked;
+        s.done = !!checked;
+        if (s.done) s.inProgress = false; // Mutual exclusion: Done clears In Progress
+        syncAutoTaskStatus(task, true);
+        task.updatedAt = new Date().toISOString();
+        saveDb(); render();
+      }
+    }
+    function toggleStepInProgress(sid) {
+      const task = getTask();
+      const s = task?.steps.find(x => x.id === sid);
+      if (s) {
+        const nextIp = !isStepInProgress(s);
+        s.inProgress = nextIp;
+        if (nextIp) s.done = false; // Mutual exclusion: In Progress clears Done
         syncAutoTaskStatus(task, true);
         task.updatedAt = new Date().toISOString();
         saveDb(); render();
@@ -1022,7 +1175,8 @@
       let suggestedStep = (t.checkpoint?.stepLabel || '').trim();
       if (!suggestedStep || suggestedStep === 'Not started' || suggestedStep === 'Chưa bắt đầu') {
         const steps = Array.isArray(t.steps) ? t.steps : [];
-        const firstIdx = steps.findIndex(s => !s.done);
+        let firstIdx = steps.findIndex(s => isStepInProgress(s));
+        if (firstIdx === -1) firstIdx = steps.findIndex(s => !isStepDone(s));
         if (firstIdx !== -1) {
           suggestedStep = `Step ${firstIdx + 1}/${steps.length} - ${steps[firstIdx].title}`;
         }
@@ -1090,7 +1244,7 @@
     }
     function applyRemoteDb(remoteData, remoteUpdatedAt, statusMsg) {
       if (autoPushTimer) { clearTimeout(autoPushTimer); autoPushTimer = null; }
-      db = remoteData;
+      db = normalizeDb(remoteData);
       selProjId = db.projects?.some(p => p.id === selProjId) ? selProjId : (db.projects?.[0]?.id || null);
       const curProj = getProj();
       selTaskId = curProj?.tasks?.some(t => t.id === selTaskId) ? selTaskId : (curProj?.tasks?.[0]?.id || null);
@@ -1237,7 +1391,12 @@
         `- Next Action: ${t.checkpoint?.nextAction || 'Not recorded'}`,
         ``,
         `Step log:`,
-        ...t.steps.map((s, i) => `${i + 1}. [${s.done ? 'x' : ' '}] ${s.title}${s.result ? ' -> Result: ' + s.result : ''}`)
+        ...t.steps.map((s, i) => {
+          const suffix = s.result ? ' -> Result: ' + s.result : '';
+          if (isStepDone(s)) return `- [x] **Step ${i + 1}:** ${s.title}${suffix}`;
+          if (isStepInProgress(s)) return `- [ ] **[IN PROGRESS] Step ${i + 1}:** ${s.title}${suffix}`;
+          return `- [ ] **Step ${i + 1}:** ${s.title}${suffix}`;
+        })
       ];
       document.getElementById('aiText').textContent = lines.join('\n');
       document.getElementById('aiModal').classList.add('open');
