@@ -380,6 +380,32 @@
       border-left: 4px solid #f59e0b;
       background: #fffbeb;
     }
+    .step-card.is-high-pri {
+      border-color: #fca5a5;
+      border-left: 4px solid #ef4444;
+      background: #fef2f2;
+    }
+    .step-card.is-high-pri .step-top input[type="text"].step-title-input {
+      font-weight: 700; color: #7f1d1d;
+    }
+    .step-card.is-high-pri .step-top input[type="text"].step-title-input:focus {
+      border-color: #ef4444; background: #ffffff;
+    }
+    .step-card.is-high-pri .step-result {
+      border-color: #fecaca; background: rgba(255, 255, 255, 0.85);
+    }
+    button.step-pri-toggle {
+      padding: 3px 8px; font-size: 11px; font-weight: 600;
+      border-radius: 999px; line-height: 1.4; white-space: nowrap;
+      background: #f8fafc; color: var(--muted); border: 1px solid var(--line);
+      transition: 0.15s ease;
+    }
+    button.step-pri-toggle:hover {
+      border-color: #ef4444; color: #b91c1c; background: #fef2f2;
+    }
+    button.step-pri-toggle.active {
+      background: #ef4444; color: #fff; border-color: #dc2626;
+    }
     .step-card.is-done {
       border-color: #bbf7d0;
       border-left: 4px solid #16a34a;
@@ -693,10 +719,6 @@
       <div id="editItemWeightWrap" style="display:none;">
         <label>Weight (greater than 0)</label>
         <input type="number" id="editItemWeight" min="0.1" step="any" />
-        <label class="checkbox-row">
-          <input type="checkbox" id="editItemHighPri" />
-          <span>High Priority (show in High Pri column)</span>
-        </label>
       </div>
       <div class="modal-footer-split">
         <button type="button" class="danger" onclick="deleteItemFromModal()">Delete</button>
@@ -856,12 +878,17 @@
     function isStepInProgress(s) {
       return !!(s && !isStepDone(s) && s.inProgress === true);
     }
+    function isStepHighPri(s) {
+      return !!(s && !isStepDone(s) && !isStepInProgress(s) && s.highPri === true);
+    }
     function normalizeStep(s) {
       if (!s || typeof s !== 'object') return s;
       const done = s.done === true;
       const inProgress = done ? false : (s.inProgress === true);
+      const highPri = done ? false : (s.highPri === true);
       s.done = done;
       s.inProgress = inProgress;
+      s.highPri = highPri;
       return s;
     }
     function normalizeDb(data) {
@@ -1068,27 +1095,33 @@
         if (f === 'blocked') btn.textContent = `Blocked (${blockedCount})`;
       });
 
-      // Render Focus Board (Doing Steps, Not Started High Pri, Not Started)
+      // Render Focus Board (Doing Steps, High Pri Steps, Not Started)
       const allDoingSteps = [];
-      const allHighPriTasks = [];
-      const allNotStartedTasks = [];
+      const allHighPriSteps = [];
+      const allNotStartedItems = [];
       db.projects.forEach(p => {
         p.tasks.forEach(t => {
-          if ((t.status || 'not_started') === 'not_started') {
-            if (isTaskHighPriority(t)) allHighPriTasks.push({ p, t });
-            else allNotStartedTasks.push({ p, t });
-          }
-          (Array.isArray(t.steps) ? t.steps : []).forEach((s, idx) => {
+          const steps = Array.isArray(t.steps) ? t.steps : [];
+          steps.forEach((s, idx) => {
             if (isStepInProgress(s)) allDoingSteps.push({ p, t, s, idx });
+            else if (isStepHighPri(s)) allHighPriSteps.push({ p, t, s, idx });
           });
+          if ((t.status || 'not_started') === 'not_started') {
+            const firstNormalIdx = steps.findIndex(s => !isStepDone(s) && !isStepInProgress(s) && !isStepHighPri(s));
+            if (steps.length === 0) {
+              allNotStartedItems.push({ p, t, s: null, idx: -1 });
+            } else if (firstNormalIdx !== -1) {
+              allNotStartedItems.push({ p, t, s: steps[firstNormalIdx], idx: firstNormalIdx });
+            }
+          }
         });
       });
       const focusDoingCountEl = document.getElementById('focusDoingCount');
       const focusHighPriCountEl = document.getElementById('focusHighPriCount');
       const focusNotStartedCountEl = document.getElementById('focusNotStartedCount');
       if (focusDoingCountEl) focusDoingCountEl.textContent = String(allDoingSteps.length);
-      if (focusHighPriCountEl) focusHighPriCountEl.textContent = String(allHighPriTasks.length);
-      if (focusNotStartedCountEl) focusNotStartedCountEl.textContent = String(allNotStartedTasks.length);
+      if (focusHighPriCountEl) focusHighPriCountEl.textContent = String(allHighPriSteps.length);
+      if (focusNotStartedCountEl) focusNotStartedCountEl.textContent = String(allNotStartedItems.length);
 
       const renderDoingStepsCards = (list) => list.length
         ? list.map(({ p, t, s, idx }) => {
@@ -1116,10 +1149,9 @@
         const w = getTaskWeight(t);
         const dn = getDoingAndNext(t);
         const isDoneTask = t.status === 'done';
-        const isHighPri = isTaskHighPriority(t);
         const isActive = t.id === selTaskId && p.id === selProjId;
         return `
-          <div class="item ${isDoneTask ? 'is-task-done' : ''} ${!isDoneTask && isHighPri ? 'is-high-pri' : ''} ${isActive ? 'active' : ''}" onclick="selectTask('${escAttr(t.id)}', '${escAttr(p.id)}')">
+          <div class="item ${isDoneTask ? 'is-task-done' : ''} ${isActive ? 'active' : ''}" onclick="selectTask('${escAttr(t.id)}', '${escAttr(p.id)}')">
             ${alwaysShowProject ? `<div class="parent-tag">${esc(p.title)}</div>` : ''}
             <div class="item-head">
               <div class="item-title">${esc(t.title)}</div>
@@ -1133,7 +1165,6 @@
             </div>
             <div style="margin:4px 0; display:flex; flex-wrap:wrap; align-items:center; gap:4px;">
               <span class="badge ${escAttr(t.status || 'not_started')}">${esc(statusLabel(t.status || 'not_started'))}</span>
-              ${!isDoneTask ? `<span class="badge pri-toggle ${isHighPri ? 'active' : ''}" title="Click to toggle High Priority" onclick="event.stopPropagation(); toggleTaskPriority('${escAttr(t.id)}', '${escAttr(p.id)}')">${isHighPri ? '🔥 High' : '☆ Pri'}</span>` : ''}
               <span class="badge weight" title="Click to edit weight" onclick="event.stopPropagation(); editTaskWeight('${escAttr(t.id)}', '${escAttr(p.id)}')">w:${w}</span>
               <span class="meta">${d}/${t.steps.length} steps · <b>${tp}%</b></span>
               ${dn.inProgressCount > 0 ? `<span class="badge step-doing" title="In progress steps (excluded from completion %)">${dn.inProgressCount} doing</span>` : ''}
@@ -1149,34 +1180,31 @@
           </div>`;
       }).join('');
 
-      const renderNotStartedFocusCards = (list, mode) => {
+      const renderFocusStepCards = (list, mode) => {
         const isHigh = mode === 'high';
         if (!list.length) {
-          return `<div class="meta">${isHigh ? 'No high priority T.' : 'No not started T.'}</div>`;
+          return `<div class="meta">${isHigh ? 'No high priority steps.' : 'No not started T.'}</div>`;
         }
-        return list.map(({ p, t }) => {
-          const steps = Array.isArray(t.steps) ? t.steps : [];
-          const nextIdx = steps.findIndex(s => !isStepDone(s) && !isStepInProgress(s));
-          const step = nextIdx !== -1 ? steps[nextIdx] : null;
+        return list.map(({ p, t, s, idx }) => {
           const isActive = t.id === selTaskId && p.id === selProjId;
           const cardCls = isHigh ? 'is-focus-high' : 'is-focus-ns';
           const badgeCls = isHigh ? 'high-pri' : 'not-started';
           const badgeText = isHigh ? 'HIGH PRI' : 'NOT STARTED';
-          const displayTitle = step ? step.title : t.title;
-          const resultPreview = step ? (step.result || '').trim() : '';
+          const displayTitle = s ? s.title : t.title;
+          const resultPreview = s ? (s.result || '').trim() : '';
           return `
             <div class="item step-focus-card ${cardCls} ${isActive ? 'active' : ''}" onclick="selectTask('${escAttr(t.id)}', '${escAttr(p.id)}')">
               <div class="parent-tag">${esc(p.title)} › ${esc(t.title)}</div>
               <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap; margin-bottom:4px;">
                 <span class="step-state-badge ${badgeCls}">${badgeText}</span>
-                ${step ? `<span class="meta"><b>Step ${nextIdx + 1}</b></span>` : '<span class="badge no-steps">No steps yet</span>'}
+                ${s ? `<span class="meta"><b>Step ${idx + 1}</b></span>` : '<span class="badge no-steps">No steps yet</span>'}
               </div>
               <div class="step-focus-title">${esc(displayTitle)}</div>
               ${resultPreview ? `<div class="step-focus-result">${esc(resultPreview)}</div>` : ''}
               <div class="step-focus-actions">
-                ${step ? `<button type="button" class="btn-mini start-soft" title="Move step to Doing Steps" onclick="event.stopPropagation(); startStepById('${escAttr(p.id)}', '${escAttr(t.id)}', '${escAttr(step.id)}')">⏳ Start</button>` : ''}
-                ${step && isHigh ? `<button type="button" class="btn-mini done-soft" title="Mark step done" onclick="event.stopPropagation(); markStepDoneById('${escAttr(p.id)}', '${escAttr(t.id)}', '${escAttr(step.id)}')">✓ Done</button>` : ''}
-                <button type="button" class="btn-mini ${isHigh ? '' : 'high-soft'}" title="${isHigh ? 'Move to Not Started' : 'Move to High Pri'}" onclick="event.stopPropagation(); toggleTaskPriority('${escAttr(t.id)}', '${escAttr(p.id)}')">${isHigh ? 'Normal' : '🔥 High'}</button>
+                ${s ? `<button type="button" class="btn-mini start-soft" title="Move step to Doing Steps" onclick="event.stopPropagation(); startStepById('${escAttr(p.id)}', '${escAttr(t.id)}', '${escAttr(s.id)}')">⏳ Start</button>` : ''}
+                ${s && isHigh ? `<button type="button" class="btn-mini done-soft" title="Mark step done" onclick="event.stopPropagation(); markStepDoneById('${escAttr(p.id)}', '${escAttr(t.id)}', '${escAttr(s.id)}')">✓ Done</button>` : ''}
+                ${s ? `<button type="button" class="btn-mini ${isHigh ? '' : 'high-soft'}" title="${isHigh ? 'Remove High Priority' : 'Mark step High Priority'}" onclick="event.stopPropagation(); toggleStepHighPriById('${escAttr(p.id)}', '${escAttr(t.id)}', '${escAttr(s.id)}')">${isHigh ? 'Normal' : '🔥 High'}</button>` : ''}
               </div>
             </div>`;
         }).join('');
@@ -1185,9 +1213,9 @@
       const focusDoingEl = document.getElementById('focusDoingStepsList');
       if (focusDoingEl) focusDoingEl.innerHTML = renderDoingStepsCards(allDoingSteps);
       const focusHighPriEl = document.getElementById('focusHighPriList');
-      if (focusHighPriEl) focusHighPriEl.innerHTML = renderNotStartedFocusCards(allHighPriTasks, 'high');
+      if (focusHighPriEl) focusHighPriEl.innerHTML = renderFocusStepCards(allHighPriSteps, 'high');
       const focusNotStartedEl = document.getElementById('focusNotStartedList');
-      if (focusNotStartedEl) focusNotStartedEl.innerHTML = renderNotStartedFocusCards(allNotStartedTasks, 'normal');
+      if (focusNotStartedEl) focusNotStartedEl.innerHTML = renderFocusStepCards(allNotStartedItems, 'normal');
 
       // Render column 2: Tasks
       const proj = getProj();
@@ -1281,7 +1309,7 @@
         .map((s, idx) => ({
           s,
           idx,
-          rank: isStepInProgress(s) ? 0 : (isStepDone(s) ? 2 : 1)
+          rank: isStepInProgress(s) ? 0 : (isStepHighPri(s) ? 1 : (isStepDone(s) ? 3 : 2))
         }))
         .sort((a, b) => (a.rank - b.rank) || (a.idx - b.idx));
 
@@ -1289,6 +1317,7 @@
         ? orderedSteps.map(({ s, idx }) => {
             const done = isStepDone(s);
             const inProg = isStepInProgress(s);
+            const highPri = isStepHighPri(s);
             if (done && uiPrefs.hideDoneSteps) return '';
             const isExpanded = expandedDoneSteps.has(s.id);
             if (done && !isExpanded) {
@@ -1303,10 +1332,10 @@
                 </div>
               </div>`;
             }
-            const cardCls = done ? 'is-done' : (inProg ? 'is-in-progress' : '');
+            const cardCls = done ? 'is-done' : (inProg ? 'is-in-progress' : (highPri ? 'is-high-pri' : ''));
             const badgeHtml = inProg
               ? '<span class="step-state-badge in-progress">IN PROGRESS</span>'
-              : (done ? '<span class="step-state-badge done">DONE</span>' : '');
+              : (highPri ? '<span class="step-state-badge high-pri">HIGH PRI</span>' : (done ? '<span class="step-state-badge done">DONE</span>' : ''));
             return `
             <div class="step-card ${cardCls}">
               <div class="step-top">
@@ -1316,6 +1345,7 @@
                 <input type="text" class="step-title-input" value="${escAttr(s.title)}" onchange="editStepTitle('${escAttr(s.id)}', this.value)" />
                 <div class="step-controls">
                   ${done ? `<button type="button" class="step-expand-btn" title="Collapse done step" onclick="toggleExpandDoneStep('${escAttr(s.id)}')">▾</button>` : ''}
+                  ${!done && !inProg ? `<button type="button" class="step-pri-toggle ${highPri ? 'active' : ''}" aria-pressed="${highPri ? 'true' : 'false'}" title="Toggle High Priority" onclick="toggleStepHighPri('${escAttr(s.id)}')">${highPri ? '🔥 High' : '☆ Pri'}</button>` : ''}
                   <button type="button" class="step-ip-toggle ${inProg ? 'active' : ''}" aria-pressed="${inProg ? 'true' : 'false'}" title="Toggle In Progress (excluded from completion %)" onclick="toggleStepInProgress('${escAttr(s.id)}')">${inProg ? '⏳ Doing' : 'In Progress'}</button>
                   <button type="button" class="btn-mini danger-soft" onclick="deleteStep('${escAttr(s.id)}')">Delete</button>
                 </div>
@@ -1396,7 +1426,6 @@
         document.getElementById('itemEditNameLabel').textContent = 'T Name';
         document.getElementById('editItemTitle').value = t.title || '';
         document.getElementById('editItemWeight').value = String(getTaskWeight(t));
-        document.getElementById('editItemHighPri').checked = isTaskHighPriority(t);
         goalWrap.style.display = 'none';
         weightWrap.style.display = '';
       }
@@ -1420,7 +1449,6 @@
           if (!Number.isFinite(wNum) || wNum <= 0) return alert('Weight must be a number greater than 0.');
           t.title = title;
           t.weight = wNum;
-          t.priority = document.getElementById('editItemHighPri').checked ? 'high' : 'normal';
           t.updatedAt = new Date().toISOString();
         }
       }
@@ -1563,7 +1591,7 @@
       if (!task) return alert('Please select a T first.');
       const title = prompt('New step description:');
       if (!title) return;
-      task.steps.push({ id: 's_' + Date.now(), title, done: false, inProgress: false, result: '' });
+      task.steps.push({ id: 's_' + Date.now(), title, done: false, inProgress: false, highPri: false, result: '' });
       syncAutoTaskStatus(task, false);
       task.updatedAt = new Date().toISOString();
       saveDb(); render();
@@ -1573,11 +1601,28 @@
       const s = task?.steps.find(x => x.id === sid);
       if (s) {
         s.done = !!checked;
-        if (s.done) s.inProgress = false; // Mutual exclusion: Done clears In Progress
+        if (s.done) { s.inProgress = false; s.highPri = false; } // Mutual exclusion
         syncAutoTaskStatus(task, true);
         task.updatedAt = new Date().toISOString();
         saveDb(); render();
       }
+    }
+    function toggleStepHighPri(sid) {
+      const task = getTask();
+      const s = task?.steps.find(x => x.id === sid);
+      if (!s || isStepDone(s)) return;
+      s.highPri = !isStepHighPri(s);
+      task.updatedAt = new Date().toISOString();
+      saveDb(); render();
+    }
+    function toggleStepHighPriById(projId, taskId, stepId) {
+      const p = db.projects.find(x => x.id === projId);
+      const t = p?.tasks.find(x => x.id === taskId);
+      const s = t?.steps.find(x => x.id === stepId);
+      if (!s || isStepDone(s)) return;
+      s.highPri = !isStepHighPri(s);
+      t.updatedAt = new Date().toISOString();
+      saveDb(); render();
     }
     function toggleStepInProgress(sid) {
       const task = getTask();
@@ -1598,6 +1643,7 @@
       if (!s) return;
       s.done = true;
       s.inProgress = false; // Mutual exclusion: Done clears In Progress
+      s.highPri = false;
       syncAutoTaskStatus(t, true);
       t.updatedAt = new Date().toISOString();
       saveDb(); render();
