@@ -1095,7 +1095,7 @@
         if (f === 'blocked') btn.textContent = `Blocked (${blockedCount})`;
       });
 
-      // Render Focus Board (Doing Steps, High Pri Steps, Not Started)
+      // Render Focus Board (Doing Steps, High Pri Steps, Not Started Steps)
       const allDoingSteps = [];
       const allHighPriSteps = [];
       const allNotStartedItems = [];
@@ -1105,14 +1105,10 @@
           steps.forEach((s, idx) => {
             if (isStepInProgress(s)) allDoingSteps.push({ p, t, s, idx });
             else if (isStepHighPri(s)) allHighPriSteps.push({ p, t, s, idx });
+            else if (!isStepDone(s)) allNotStartedItems.push({ p, t, s, idx });
           });
-          if ((t.status || 'not_started') === 'not_started') {
-            const firstNormalIdx = steps.findIndex(s => !isStepDone(s) && !isStepInProgress(s) && !isStepHighPri(s));
-            if (steps.length === 0) {
-              allNotStartedItems.push({ p, t, s: null, idx: -1 });
-            } else if (firstNormalIdx !== -1) {
-              allNotStartedItems.push({ p, t, s: steps[firstNormalIdx], idx: firstNormalIdx });
-            }
+          if (steps.length === 0 && (t.status || 'not_started') === 'not_started') {
+            allNotStartedItems.push({ p, t, s: null, idx: -1 });
           }
         });
       });
