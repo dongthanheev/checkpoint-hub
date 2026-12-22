@@ -333,8 +333,7 @@
       gap: 6px;
     }
     .step-done-summary {
-      flex: 1; min-width: 0; font-size: 12px; color: #4d6b57;
-      text-decoration: line-through;
+      flex: 1; min-width: 0; font-size: 12px; color: #2f523a;
       white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
     }
     .step-expand-btn {
@@ -386,7 +385,7 @@
       border-color: #f59e0b; background: #ffffff;
     }
     .step-card.is-done .step-top input[type="text"].step-title-input {
-      color: #4d6b57; text-decoration: line-through;
+      color: #2f523a;
     }
     .step-card.is-done .step-top input[type="text"].step-title-input:focus {
       text-decoration: none; color: var(--text); background: #ffffff;
@@ -1156,8 +1155,16 @@
            </div>`
         : '';
 
-      const visibleStepsHtml = task.steps.length
-        ? task.steps.map((s, idx) => {
+      const orderedSteps = task.steps
+        .map((s, idx) => ({
+          s,
+          idx,
+          rank: isStepInProgress(s) ? 0 : (isStepDone(s) ? 2 : 1)
+        }))
+        .sort((a, b) => (a.rank - b.rank) || (a.idx - b.idx));
+
+      const visibleStepsHtml = orderedSteps.length
+        ? orderedSteps.map(({ s, idx }) => {
             const done = isStepDone(s);
             const inProg = isStepInProgress(s);
             if (done && uiPrefs.hideDoneSteps) return '';
