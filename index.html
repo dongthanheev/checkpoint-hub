@@ -83,9 +83,9 @@
     button.ghost { background: rgba(255,255,255,0.12); color: #fff; border-color: rgba(255,255,255,0.2); }
     .layout {
       display: grid;
-      grid-template-columns: 230px 255px minmax(270px, 0.9fr) minmax(420px, 1.45fr);
-      gap: 12px;
-      padding: 12px 14px;
+      grid-template-columns: 205px 235px minmax(250px, 0.9fr) minmax(380px, 1.35fr);
+      gap: 10px;
+      padding: 10px 12px;
       max-width: 1920px;
       width: 100%;
       margin: 0 auto;
@@ -323,6 +323,45 @@
       border-left: 4px solid #16a34a;
       background: #f0fdf4;
     }
+    .step-card.is-done.is-collapsed {
+      padding: 5px 8px;
+      margin-bottom: 5px;
+      cursor: pointer;
+    }
+    .step-card.is-done.is-collapsed .step-top {
+      flex-wrap: nowrap;
+      gap: 6px;
+    }
+    .step-done-summary {
+      flex: 1; min-width: 0; font-size: 12px; color: #4d6b57;
+      text-decoration: line-through;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .step-expand-btn {
+      padding: 1px 6px; font-size: 11px; font-weight: 700;
+      border-radius: 6px; background: #dcfce7; color: #166534; border: 1px solid #86efac;
+      flex-shrink: 0; line-height: 1.4;
+    }
+    .step-expand-btn:hover { background: #bbf7d0; }
+    .steps-toolbar {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 6px; margin-bottom: 7px; font-size: 11.5px; color: var(--muted);
+    }
+    button.btn-toggle-done {
+      padding: 2px 8px; font-size: 11px; font-weight: 600;
+      border-radius: 999px; background: #f1f5f9; color: #334155; border: 1px solid var(--line);
+    }
+    button.btn-toggle-done.active {
+      background: #16a34a; color: #fff; border-color: #15803d;
+    }
+    button.filter-pill.toggle-done-tasks.active {
+      background: #16a34a; color: #fff; border-color: #15803d;
+    }
+    .item.is-task-done {
+      padding: 7px 9px;
+      background: #f8fafc;
+      opacity: 0.88;
+    }
     .step-top {
       display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
     }
@@ -527,6 +566,7 @@
         <button type="button" class="filter-pill active" data-filter="project" onclick="setTaskFilter('project')">By Project</button>
         <button type="button" class="filter-pill" data-filter="doing" onclick="setTaskFilter('doing')">Doing</button>
         <button type="button" class="filter-pill" data-filter="blocked" onclick="setTaskFilter('blocked')">Blocked</button>
+        <button type="button" class="filter-pill toggle-done-tasks" id="btnHideDoneTasks" onclick="toggleHideDoneTasks()">Hide Done</button>
       </div>
       <div id="taskList"></div>
     </section>
@@ -656,6 +696,7 @@
     const STORAGE_KEY = 'checkpoint_hub_db_v1';
     const CFG_KEY = 'checkpoint_hub_cfg_v1';
     const SYNC_META_KEY = 'checkpoint_hub_sync_meta_v1';
+    const UI_PREFS_KEY = 'checkpoint_hub_ui_prefs_v1';
     const AUTO_PUSH_DEBOUNCE_MS = 8000;
     const AUTO_CHECK_COOLDOWN_MS = 30000;
     const DEFAULT_URL = 'https://script.google.com/macros/s/AKfycbw463qiC6c15A2Qhl5GNaj3a_sm49QpWq-W4y_uVIsfCKXiaKE57lwChDq5t0tgTgwIvw/exec';
@@ -696,8 +737,41 @@
     let selProjId = db.projects[0]?.id || null;
     let selTaskId = db.projects[0]?.tasks[0]?.id || null;
     let taskFilter = 'project'; // 'project' | 'doing' | 'blocked'
-    let mobileTab = 'projects'; // 'projects' | 'tasks' | 'detail'
+    let mobileTab = 'projects'; // 'projects' | 'tasks' | 'detail' | 'focus'
     let editModalCtx = null; // { kind: 'project'|'task', id, projId }
+    let uiPrefs = loadUiPrefs(); // { hideDoneSteps: boolean, hideDoneTasks: boolean }
+    let expandedDoneSteps = new Set(); // step ids manually expanded while done
+
+    function loadUiPrefs() {
+      try {
+        const raw = localStorage.getItem(UI_PREFS_KEY);
+        const parsed = raw ? JSON.parse(raw) : {};
+        return {
+          hideDoneSteps: !!parsed.hideDoneSteps,
+          hideDoneTasks: !!parsed.hideDoneTasks
+        };
+      } catch {
+        return { hideDoneSteps: false, hideDoneTasks: false };
+      }
+    }
+    function saveUiPrefs() {
+      try { localStorage.setItem(UI_PREFS_KEY, JSON.stringify(uiPrefs)); } catch {}
+    }
+    function toggleHideDoneSteps() {
+      uiPrefs.hideDoneSteps = !uiPrefs.hideDoneSteps;
+      saveUiPrefs();
+      render();
+    }
+    function toggleHideDoneTasks() {
+      uiPrefs.hideDoneTasks = !uiPrefs.hideDoneTasks;
+      saveUiPrefs();
+      render();
+    }
+    function toggleExpandDoneStep(sid) {
+      if (expandedDoneSteps.has(sid)) expandedDoneSteps.delete(sid);
+      else expandedDoneSteps.add(sid);
+      render();
+    }
     let isDirty = false;
     let isSyncing = false;
     let autoPushTimer = null;
@@ -953,9 +1027,10 @@
         const tp = Math.round(getTaskProgress(t) * 100);
         const w = getTaskWeight(t);
         const dn = getDoingAndNext(t);
+        const isDoneTask = t.status === 'done';
         const isActive = t.id === selTaskId && p.id === selProjId;
         return `
-          <div class="item ${isActive ? 'active' : ''}" onclick="selectTask('${escAttr(t.id)}', '${escAttr(p.id)}')">
+          <div class="item ${isDoneTask ? 'is-task-done' : ''} ${isActive ? 'active' : ''}" onclick="selectTask('${escAttr(t.id)}', '${escAttr(p.id)}')">
             ${alwaysShowProject ? `<div class="parent-tag">${esc(p.title)}</div>` : ''}
             <div class="item-head">
               <div class="item-title">${esc(t.title)}</div>
@@ -974,12 +1049,13 @@
               ${dn.inProgressCount > 0 ? `<span class="badge step-doing" title="In progress steps (excluded from completion %)">${dn.inProgressCount} doing</span>` : ''}
               ${t.steps.length === 0 ? `<span class="badge no-steps">No steps yet</span>` : ''}
             </div>
+            ${isDoneTask ? '' : `
             <div class="prog-wrap" style="margin:4px 0 6px;"><div class="prog-bar ${tp >= 100 ? 'complete' : ''}" style="width:${tp}%"></div></div>
             <div class="dn-lines">
               <div class="dn-row dn-done"><b>Done:</b> ${esc(dn.done)}</div>
               <div class="dn-row dn-doing"><b>Doing:</b> ${esc(dn.doing)}</div>
               <div class="dn-row dn-next"><b>Next:</b> ${esc(dn.next)}</div>
-            </div>
+            </div>`}
           </div>`;
       }).join('');
 
@@ -996,14 +1072,30 @@
       const proj = getProj();
       const tList = document.getElementById('taskList');
       let entries = [];
+      // Update hide-done-tasks toggle pill
+      const hideDoneTasksBtn = document.getElementById('btnHideDoneTasks');
+      const projDoneCount = proj ? proj.tasks.filter(t => t.status === 'done').length : 0;
+      if (hideDoneTasksBtn) {
+        hideDoneTasksBtn.classList.toggle('active', !!uiPrefs.hideDoneTasks);
+        hideDoneTasksBtn.textContent = uiPrefs.hideDoneTasks
+          ? `Show Done (${projDoneCount})`
+          : `Hide Done (${projDoneCount})`;
+      }
+
       if (taskFilter === 'doing_steps') {
         tList.innerHTML = renderDoingStepsCards(allDoingSteps);
       } else if (taskFilter === 'project') {
         if (!proj) {
           tList.innerHTML = '<div class="meta">Select or create a project.</div>';
         } else {
-          entries = proj.tasks.map(t => ({ p: proj, t }));
-          if (!entries.length) tList.innerHTML = '<div class="meta">No tasks yet.</div>';
+          entries = proj.tasks
+            .filter(t => !uiPrefs.hideDoneTasks || t.status !== 'done')
+            .map(t => ({ p: proj, t }));
+          if (!entries.length) {
+            tList.innerHTML = uiPrefs.hideDoneTasks && projDoneCount > 0
+              ? `<div class="meta">All ${projDoneCount} task(s) are done (hidden). Click <b>Show Done</b> to view them.</div>`
+              : '<div class="meta">No tasks yet.</div>';
+          }
         }
       } else {
         db.projects.forEach(p => {
@@ -1056,10 +1148,32 @@
       const rawManualNext = (cp.nextAction || '').trim();
       const nextDisplay = (rawManualNext && rawManualNext !== 'Create required steps' && rawManualNext !== 'Tạo các step cần làm') ? rawManualNext : dnDetail.next;
       const parentGoal = (proj?.goal || '').trim();
-      const stepsHtml = task.steps.length
+      const doneStepsCount = task.steps.filter(s => isStepDone(s)).length;
+      const stepsToolbarHtml = doneStepsCount > 0
+        ? `<div class="steps-toolbar">
+             <span>${uiPrefs.hideDoneSteps ? `${doneStepsCount} done step(s) hidden` : `${doneStepsCount} done step(s) collapsed`}</span>
+             <button type="button" class="btn-toggle-done ${uiPrefs.hideDoneSteps ? 'active' : ''}" onclick="toggleHideDoneSteps()">${uiPrefs.hideDoneSteps ? `Show Done (${doneStepsCount})` : `Hide Done (${doneStepsCount})`}</button>
+           </div>`
+        : '';
+
+      const visibleStepsHtml = task.steps.length
         ? task.steps.map((s, idx) => {
             const done = isStepDone(s);
             const inProg = isStepInProgress(s);
+            if (done && uiPrefs.hideDoneSteps) return '';
+            const isExpanded = expandedDoneSteps.has(s.id);
+            if (done && !isExpanded) {
+              return `
+              <div class="step-card is-done is-collapsed" onclick="toggleExpandDoneStep('${escAttr(s.id)}')" title="Click to expand details">
+                <div class="step-top">
+                  <input type="checkbox" title="Unmark done" aria-label="Unmark step ${idx + 1} as done" checked onclick="event.stopPropagation()" onchange="toggleStep('${escAttr(s.id)}', this.checked)" />
+                  <span class="meta step-num"><b>Step ${idx + 1}</b></span>
+                  <span class="step-state-badge done">DONE</span>
+                  <span class="step-done-summary">${esc(s.title)}</span>
+                  <button type="button" class="step-expand-btn" aria-label="Expand step ${idx + 1}" onclick="event.stopPropagation(); toggleExpandDoneStep('${escAttr(s.id)}')">▸</button>
+                </div>
+              </div>`;
+            }
             const cardCls = done ? 'is-done' : (inProg ? 'is-in-progress' : '');
             const badgeHtml = inProg
               ? '<span class="step-state-badge in-progress">IN PROGRESS</span>'
@@ -1072,6 +1186,7 @@
                 ${badgeHtml}
                 <input type="text" class="step-title-input" value="${escAttr(s.title)}" onchange="editStepTitle('${escAttr(s.id)}', this.value)" />
                 <div class="step-controls">
+                  ${done ? `<button type="button" class="step-expand-btn" title="Collapse done step" onclick="toggleExpandDoneStep('${escAttr(s.id)}')">▾</button>` : ''}
                   <button type="button" class="step-ip-toggle ${inProg ? 'active' : ''}" aria-pressed="${inProg ? 'true' : 'false'}" title="Toggle In Progress (excluded from completion %)" onclick="toggleStepInProgress('${escAttr(s.id)}')">${inProg ? '⏳ Doing' : 'In Progress'}</button>
                   <button type="button" class="btn-mini danger-soft" onclick="deleteStep('${escAttr(s.id)}')">Delete</button>
                 </div>
@@ -1080,8 +1195,8 @@
             </div>`;
           }).join('')
         : '<div class="empty-steps">No steps yet — click <b>+ Add Step</b> to get started.</div>';
+      const stepsHtml = stepsToolbarHtml + (visibleStepsHtml.trim() || `<div class="empty-steps">All ${doneStepsCount} step(s) are done (hidden). Click <b>Show Done</b> above to view them.</div>`);
 
-      const doneStepsCount = task.steps.filter(s => isStepDone(s)).length;
       detail.innerHTML = `
         <div class="goal-banner" title="Click to edit overall goal" onclick="editProjectGoal()"><b>Overall Goal (${esc(proj?.title || '')}):</b> ${parentGoal ? esc(parentGoal) : '<i>No goal set — click to add</i>'} ✎</div>
         <div class="cp-box">
