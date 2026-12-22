@@ -327,6 +327,43 @@
     .badge.step-doing {
       background: #fef3c7; color: #92400e; border: 1px solid #fcd34d;
     }
+    .badge.no-steps {
+      background: #f8fafc; color: #64748b; border: 1px dashed #cbd5e1;
+    }
+    button.filter-pill[data-filter="doing_steps"].active {
+      background: #f59e0b; border-color: #d97706; color: #fff;
+    }
+    .item.step-focus-card {
+      border-color: #fcd34d;
+      border-left: 4px solid #f59e0b;
+      background: #fffbeb;
+    }
+    .item.step-focus-card:hover { border-color: #f59e0b; }
+    .item.step-focus-card.active {
+      border-color: var(--primary);
+      border-left: 4px solid #f59e0b;
+      background: #fef9e7;
+    }
+    .step-focus-title { font-weight: 700; font-size: 13.5px; color: #78350f; line-height: 1.35; word-break: break-word; }
+    .step-focus-result {
+      font-size: 11.5px; color: #78350f; opacity: 0.85; margin-top: 4px;
+      display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+    }
+    .step-focus-actions { display: flex; gap: 6px; margin-top: 7px; flex-wrap: wrap; }
+    .step-focus-actions button.btn-mini.done-soft {
+      color: #166534; background: #dcfce7; border-color: #86efac;
+    }
+    .step-focus-actions button.btn-mini.done-soft:hover {
+      background: #bbf7d0; border-color: #16a34a;
+    }
+    @media (prefers-color-scheme: dark) {
+      .item.step-focus-card {
+        background: rgba(245, 158, 11, 0.14);
+        border-color: rgba(245, 158, 11, 0.55);
+        border-left: 4px solid #f59e0b;
+      }
+      .step-focus-title, .step-focus-result { color: #fef3c7; }
+    }
     .step-result {
       width: 100%; margin-top: 6px; padding: 6px 8px;
       border: 1px solid var(--line); border-radius: 6px; font-size: 12px; resize: vertical;
@@ -431,6 +468,8 @@
       <div class="filter-bar" id="taskFilterBar">
         <button type="button" class="filter-pill active" data-filter="project" onclick="setTaskFilter('project')">By Project</button>
         <button type="button" class="filter-pill" data-filter="doing" onclick="setTaskFilter('doing')">Doing</button>
+        <button type="button" class="filter-pill" data-filter="doing_steps" onclick="setTaskFilter('doing_steps')">Doing Steps</button>
+        <button type="button" class="filter-pill" data-filter="not_started" onclick="setTaskFilter('not_started')">Not Started</button>
         <button type="button" class="filter-pill" data-filter="blocked" onclick="setTaskFilter('blocked')">Blocked</button>
       </div>
       <div id="taskList"></div>
@@ -775,17 +814,57 @@
       // Update filter pills active state & counts
       const doingCount = db.projects.reduce((acc, p) => acc + p.tasks.filter(t => t.status === 'doing').length, 0);
       const blockedCount = db.projects.reduce((acc, p) => acc + p.tasks.filter(t => t.status === 'blocked').length, 0);
+      const notStartedCount = db.projects.reduce((acc, p) => acc + p.tasks.filter(t => (t.status || 'not_started') === 'not_started').length, 0);
+      const doingStepsCount = db.projects.reduce(
+        (acc, p) => acc + p.tasks.reduce(
+          (tAcc, t) => tAcc + (Array.isArray(t.steps) ? t.steps.filter(s => isStepInProgress(s)).length : 0),
+          0
+        ),
+        0
+      );
       document.querySelectorAll('#taskFilterBar .filter-pill').forEach(btn => {
         const f = btn.dataset.filter;
         btn.classList.toggle('active', f === taskFilter);
         if (f === 'doing') btn.textContent = `Doing (${doingCount})`;
+        if (f === 'doing_steps') btn.textContent = `Doing Steps (${doingStepsCount})`;
+        if (f === 'not_started') btn.textContent = `Not Started (${notStartedCount})`;
         if (f === 'blocked') btn.textContent = `Blocked (${blockedCount})`;
       });
 
       const proj = getProj();
       const tList = document.getElementById('taskList');
       let entries = [];
-      if (taskFilter === 'project') {
+      if (taskFilter === 'doing_steps') {
+        const stepEntries = [];
+        db.projects.forEach(p => {
+          p.tasks.forEach(t => {
+            (Array.isArray(t.steps) ? t.steps : []).forEach((s, idx) => {
+              if (isStepInProgress(s)) stepEntries.push({ p, t, s, idx });
+            });
+          });
+        });
+        if (!stepEntries.length) {
+          tList.innerHTML = '<div class="meta">No steps marked In Progress across all projects.</div>';
+        } else {
+          tList.innerHTML = stepEntries.map(({ p, t, s, idx }) => {
+            const isActive = t.id === selTaskId && p.id === selProjId;
+            return `
+              <div class="item step-focus-card ${isActive ? 'active' : ''}" onclick="selectTask('${escAttr(t.id)}', '${escAttr(p.id)}')">
+                <div class="parent-tag">${esc(p.title)} › ${esc(t.title)}</div>
+                <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap; margin-bottom:4px;">
+                  <span class="step-state-badge in-progress">IN PROGRESS</span>
+                  <span class="meta"><b>Step ${idx + 1}</b></span>
+                </div>
+                <div class="step-focus-title">${esc(s.title)}</div>
+                ${(s.result || '').trim() ? `<div class="step-focus-result">${esc(s.result)}</div>` : ''}
+                <div class="step-focus-actions">
+                  <button type="button" class="btn-mini done-soft" title="Mark step done" onclick="event.stopPropagation(); markStepDoneById('${escAttr(p.id)}', '${escAttr(t.id)}', '${escAttr(s.id)}')">✓ Done</button>
+                  <button type="button" class="btn-mini" title="Clear In Progress flag" onclick="event.stopPropagation(); clearStepInProgressById('${escAttr(p.id)}', '${escAttr(t.id)}', '${escAttr(s.id)}')">Pause / Clear</button>
+                </div>
+              </div>`;
+          }).join('');
+        }
+      } else if (taskFilter === 'project') {
         if (!proj) {
           tList.innerHTML = '<div class="meta">Select or create a project.</div>';
         } else {
@@ -794,10 +873,15 @@
         }
       } else {
         db.projects.forEach(p => {
-          p.tasks.filter(t => t.status === taskFilter).forEach(t => entries.push({ p, t }));
+          p.tasks.filter(t => (t.status || 'not_started') === taskFilter).forEach(t => entries.push({ p, t }));
         });
         if (!entries.length) {
-          const label = taskFilter === 'doing' ? 'in progress (doing)' : 'blocked';
+          const labelMap = {
+            doing: 'in progress (doing)',
+            not_started: 'not started',
+            blocked: 'blocked'
+          };
+          const label = labelMap[taskFilter] || taskFilter;
           tList.innerHTML = `<div class="meta">No ${label} tasks across all projects.</div>`;
         }
       }
@@ -827,6 +911,7 @@
                 <span class="badge weight" title="Click to edit weight" onclick="event.stopPropagation(); editTaskWeight('${escAttr(t.id)}', '${escAttr(p.id)}')">w:${w}</span>
                 <span class="meta">${d}/${t.steps.length} steps · <b>${tp}%</b></span>
                 ${dn.inProgressCount > 0 ? `<span class="badge step-doing" title="In progress steps (excluded from completion %)">${dn.inProgressCount} doing</span>` : ''}
+                ${t.steps.length === 0 ? `<span class="badge no-steps">No steps yet</span>` : ''}
               </div>
               <div class="prog-wrap" style="margin:4px 0 6px;"><div class="prog-bar ${tp >= 100 ? 'complete' : ''}" style="width:${tp}%"></div></div>
               <div class="dn-lines">
@@ -844,7 +929,13 @@
           banner.textContent = `Project: ${proj.title}`;
           banner.style.display = '';
         } else if (taskFilter !== 'project') {
-          banner.textContent = taskFilter === 'doing' ? 'Filter: Doing (all projects)' : 'Filter: Blocked (all projects)';
+          const bannerMap = {
+            doing: 'Filter: Doing tasks (all projects)',
+            doing_steps: 'Filter: Doing steps (all projects)',
+            not_started: 'Filter: Not Started tasks (all projects)',
+            blocked: 'Filter: Blocked tasks (all projects)'
+          };
+          banner.textContent = bannerMap[taskFilter] || `Filter: ${taskFilter}`;
           banner.style.display = '';
         } else {
           banner.style.display = 'none';
@@ -1152,6 +1243,27 @@
         task.updatedAt = new Date().toISOString();
         saveDb(); render();
       }
+    }
+    function markStepDoneById(projId, taskId, stepId) {
+      const p = db.projects.find(x => x.id === projId);
+      const t = p?.tasks.find(x => x.id === taskId);
+      const s = t?.steps.find(x => x.id === stepId);
+      if (!s) return;
+      s.done = true;
+      s.inProgress = false; // Mutual exclusion: Done clears In Progress
+      syncAutoTaskStatus(t, true);
+      t.updatedAt = new Date().toISOString();
+      saveDb(); render();
+    }
+    function clearStepInProgressById(projId, taskId, stepId) {
+      const p = db.projects.find(x => x.id === projId);
+      const t = p?.tasks.find(x => x.id === taskId);
+      const s = t?.steps.find(x => x.id === stepId);
+      if (!s) return;
+      s.inProgress = false;
+      syncAutoTaskStatus(t, true);
+      t.updatedAt = new Date().toISOString();
+      saveDb(); render();
     }
     function editStepTitle(sid, val) {
       const t = getTask();

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'checkpoint-hub-v3';
+const CACHE_NAME = 'checkpoint-hub-v4';
 const APP_SHELL = ['./', './index.html', './manifest.json', './icon.svg', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', (event) => {
