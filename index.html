@@ -83,7 +83,7 @@
     button.ghost { background: rgba(255,255,255,0.12); color: #fff; border-color: rgba(255,255,255,0.2); }
     .layout {
       display: grid;
-      grid-template-columns: 205px 235px minmax(250px, 0.9fr) minmax(380px, 1.35fr);
+      grid-template-columns: 195px 225px minmax(245px, 0.85fr) minmax(560px, 1.85fr);
       gap: 10px;
       padding: 10px 12px;
       max-width: 1920px;
@@ -94,8 +94,8 @@
     .panel-focus { padding: 10px 12px; }
     .focus-split {
       display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
       align-items: start;
     }
     .focus-col {
@@ -107,21 +107,39 @@
       min-width: 0;
     }
     .focus-col.col-doing { border-top: 3px solid #f59e0b; background: #fffdf5; }
+    .focus-col.col-high-pri { border-top: 3px solid #ef4444; background: #fff8f8; }
     .focus-col.col-not-started { border-top: 3px solid #64748b; background: #f8fafc; }
     .focus-col-head {
       display: flex; align-items: center; justify-content: space-between;
       gap: 6px; margin-bottom: 8px; padding-bottom: 6px; border-bottom: 1px solid var(--line);
     }
     .focus-col-title {
-      font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.4px;
-      color: var(--muted); display: flex; align-items: center; gap: 5px;
+      font-size: 11.5px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.35px;
+      color: var(--muted); display: flex; align-items: center; gap: 4px;
     }
     .focus-col.col-doing .focus-col-title { color: #b45309; }
+    .focus-col.col-high-pri .focus-col-title { color: #b91c1c; }
     .focus-count {
       font-size: 11px; font-weight: 800; padding: 1px 7px; border-radius: 999px;
-      background: #e2e8f0; color: #334155;
+      background: #e2e8f0; color: #334155; flex-shrink: 0;
     }
     .focus-col.col-doing .focus-count { background: #fef3c7; color: #92400e; }
+    .focus-col.col-high-pri .focus-count { background: #fee2e2; color: #991b1b; }
+    .item.is-high-pri {
+      border-color: #fca5a5;
+      border-left: 4px solid #ef4444;
+      background: #fef2f2;
+    }
+    .badge.pri-toggle {
+      background: #f8fafc; color: #64748b; border: 1px solid #cbd5e1;
+      cursor: pointer; transition: 0.15s;
+    }
+    .badge.pri-toggle:hover {
+      background: #fef2f2; color: #b91c1c; border-color: #fca5a5;
+    }
+    .badge.pri-toggle.active {
+      background: #ef4444; color: #fff; border-color: #dc2626;
+    }
     .panel-detail-compact { padding: 10px; }
     .panel-detail-compact .cp-box { padding: 9px 10px; margin-bottom: 9px; }
     .panel-detail-compact .cp-box h3 { font-size: 13px; margin-bottom: 6px; }
@@ -130,9 +148,9 @@
     .panel-detail-compact .step-card { padding: 8px; margin-bottom: 7px; }
     .panel-detail-compact .step-result { margin-top: 5px; padding: 5px 7px; font-size: 11.5px; }
     .panel-detail-compact .detail-actions-desktop button { padding: 5px 9px; font-size: 12px; }
-    @media (min-width: 981px) and (max-width: 1220px) {
+    @media (min-width: 981px) and (max-width: 1380px) {
       .layout {
-        grid-template-columns: 220px 255px minmax(0, 1fr);
+        grid-template-columns: 205px 235px minmax(0, 1fr);
       }
       .panel-focus { grid-column: 1 / -1; }
     }
@@ -179,7 +197,7 @@
       .actions-desktop { display: none !important; }
       .actions-mobile { display: flex !important; }
     }
-    @media (max-width: 640px) {
+    @media (max-width: 720px) {
       .focus-split { grid-template-columns: 1fr; }
     }
     .panel {
@@ -582,7 +600,7 @@
       <div id="taskDetail"></div>
     </section>
 
-    <!-- Column 4: Focus Board (Doing Steps & Not Started side-by-side) -->
+    <!-- Column 4: Focus Board (Doing Steps, High Pri, Not Started) -->
     <section class="panel panel-focus" id="panelFocus">
       <div class="panel-head" style="margin-bottom:8px;">
         <h2>4. Focus Board (All P)</h2>
@@ -594,6 +612,13 @@
             <span class="focus-count" id="focusDoingCount">0</span>
           </div>
           <div id="focusDoingStepsList"></div>
+        </div>
+        <div class="focus-col col-high-pri">
+          <div class="focus-col-head">
+            <span class="focus-col-title">🔥 High Pri</span>
+            <span class="focus-count" id="focusHighPriCount">0</span>
+          </div>
+          <div id="focusHighPriList"></div>
         </div>
         <div class="focus-col col-not-started">
           <div class="focus-col-head">
@@ -624,6 +649,10 @@
       <div id="editItemWeightWrap" style="display:none;">
         <label>Weight (greater than 0)</label>
         <input type="number" id="editItemWeight" min="0.1" step="any" />
+        <label class="checkbox-row">
+          <input type="checkbox" id="editItemHighPri" />
+          <span>High Priority (show in High Pri column)</span>
+        </label>
       </div>
       <div class="modal-footer-split">
         <button type="button" class="danger" onclick="deleteItemFromModal()">Delete</button>
@@ -923,6 +952,18 @@
         inProgressCount: inProg.length
       };
     }
+    function isTaskHighPriority(t) {
+      return !!(t && t.priority === 'high');
+    }
+    function toggleTaskPriority(id, projId) {
+      const proj = projId ? (db.projects.find(p => p.id === projId) || null) : getProj();
+      const t = proj?.tasks.find(x => x.id === id);
+      if (!t) return;
+      t.priority = isTaskHighPriority(t) ? 'normal' : 'high';
+      t.updatedAt = new Date().toISOString();
+      saveDb();
+      render();
+    }
     function statusLabel(st) {
       const map = {
         not_started: 'not started',
@@ -983,13 +1024,15 @@
         if (f === 'blocked') btn.textContent = `Blocked (${blockedCount})`;
       });
 
-      // Render Focus Board (Doing Steps & Not Started side-by-side)
+      // Render Focus Board (Doing Steps, Not Started High Pri, Not Started)
       const allDoingSteps = [];
+      const allHighPriTasks = [];
       const allNotStartedTasks = [];
       db.projects.forEach(p => {
         p.tasks.forEach(t => {
           if ((t.status || 'not_started') === 'not_started') {
-            allNotStartedTasks.push({ p, t });
+            if (isTaskHighPriority(t)) allHighPriTasks.push({ p, t });
+            else allNotStartedTasks.push({ p, t });
           }
           (Array.isArray(t.steps) ? t.steps : []).forEach((s, idx) => {
             if (isStepInProgress(s)) allDoingSteps.push({ p, t, s, idx });
@@ -997,8 +1040,10 @@
         });
       });
       const focusDoingCountEl = document.getElementById('focusDoingCount');
+      const focusHighPriCountEl = document.getElementById('focusHighPriCount');
       const focusNotStartedCountEl = document.getElementById('focusNotStartedCount');
       if (focusDoingCountEl) focusDoingCountEl.textContent = String(allDoingSteps.length);
+      if (focusHighPriCountEl) focusHighPriCountEl.textContent = String(allHighPriTasks.length);
       if (focusNotStartedCountEl) focusNotStartedCountEl.textContent = String(allNotStartedTasks.length);
 
       const renderDoingStepsCards = (list) => list.length
@@ -1027,9 +1072,10 @@
         const w = getTaskWeight(t);
         const dn = getDoingAndNext(t);
         const isDoneTask = t.status === 'done';
+        const isHighPri = isTaskHighPriority(t);
         const isActive = t.id === selTaskId && p.id === selProjId;
         return `
-          <div class="item ${isDoneTask ? 'is-task-done' : ''} ${isActive ? 'active' : ''}" onclick="selectTask('${escAttr(t.id)}', '${escAttr(p.id)}')">
+          <div class="item ${isDoneTask ? 'is-task-done' : ''} ${!isDoneTask && isHighPri ? 'is-high-pri' : ''} ${isActive ? 'active' : ''}" onclick="selectTask('${escAttr(t.id)}', '${escAttr(p.id)}')">
             ${alwaysShowProject ? `<div class="parent-tag">${esc(p.title)}</div>` : ''}
             <div class="item-head">
               <div class="item-title">${esc(t.title)}</div>
@@ -1043,6 +1089,7 @@
             </div>
             <div style="margin:4px 0; display:flex; flex-wrap:wrap; align-items:center; gap:4px;">
               <span class="badge ${escAttr(t.status || 'not_started')}">${esc(statusLabel(t.status || 'not_started'))}</span>
+              ${!isDoneTask ? `<span class="badge pri-toggle ${isHighPri ? 'active' : ''}" title="Click to toggle High Priority" onclick="event.stopPropagation(); toggleTaskPriority('${escAttr(t.id)}', '${escAttr(p.id)}')">${isHighPri ? '🔥 High' : '☆ Pri'}</span>` : ''}
               <span class="badge weight" title="Click to edit weight" onclick="event.stopPropagation(); editTaskWeight('${escAttr(t.id)}', '${escAttr(p.id)}')">w:${w}</span>
               <span class="meta">${d}/${t.steps.length} steps · <b>${tp}%</b></span>
               ${dn.inProgressCount > 0 ? `<span class="badge step-doing" title="In progress steps (excluded from completion %)">${dn.inProgressCount} doing</span>` : ''}
@@ -1060,6 +1107,12 @@
 
       const focusDoingEl = document.getElementById('focusDoingStepsList');
       if (focusDoingEl) focusDoingEl.innerHTML = renderDoingStepsCards(allDoingSteps);
+      const focusHighPriEl = document.getElementById('focusHighPriList');
+      if (focusHighPriEl) {
+        focusHighPriEl.innerHTML = allHighPriTasks.length
+          ? renderTaskCards(allHighPriTasks, true)
+          : '<div class="meta">No high priority T.</div>';
+      }
       const focusNotStartedEl = document.getElementById('focusNotStartedList');
       if (focusNotStartedEl) {
         focusNotStartedEl.innerHTML = allNotStartedTasks.length
@@ -1274,6 +1327,7 @@
         document.getElementById('itemEditNameLabel').textContent = 'T Name';
         document.getElementById('editItemTitle').value = t.title || '';
         document.getElementById('editItemWeight').value = String(getTaskWeight(t));
+        document.getElementById('editItemHighPri').checked = isTaskHighPriority(t);
         goalWrap.style.display = 'none';
         weightWrap.style.display = '';
       }
@@ -1297,6 +1351,7 @@
           if (!Number.isFinite(wNum) || wNum <= 0) return alert('Weight must be a number greater than 0.');
           t.title = title;
           t.weight = wNum;
+          t.priority = document.getElementById('editItemHighPri').checked ? 'high' : 'normal';
           t.updatedAt = new Date().toISOString();
         }
       }
@@ -1369,7 +1424,7 @@
       const weight = (wRaw !== null && Number.isFinite(wNum) && wNum > 0) ? wNum : 10;
       const id = 't_' + Date.now();
       proj.tasks.push({
-        id, title: title.trim(), status: 'not_started', weight, updatedAt: new Date().toISOString(),
+        id, title: title.trim(), status: 'not_started', priority: 'normal', weight, updatedAt: new Date().toISOString(),
         checkpoint: { stepLabel: '', lastResult: '', nextAction: '' },
         steps: []
       });
